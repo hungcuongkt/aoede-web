@@ -10,7 +10,7 @@ export function formatGroupChat(pattern, team1Sum, team2Sum, diff, hasBindings =
   const vsPart = vsText ? ` (${vsText})` : "";
   let text = `${pattern}${vsPart} Team1:${team1Sum} Team2:${team2Sum} Diff:${diff}`;
   if (hasBindings) text += " [Binding]";
-  text += " | GLHF ! no cry no blame GG";
+  text += " | GLHF ! no cry no blame GG | https://aoe1de.pages.dev";
   return text;
 }
 
