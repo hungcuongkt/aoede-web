@@ -1,0 +1,12 @@
+{
+  "name": "aoede-web",
+  "version": "1.6.7",
+  "private": true,
+  "type": "module",
+  "description": "Tim Room, Chia Team AOE DE — Free Cloudflare Pages Web App",
+  "scripts": {
+    "dev": "node dev_server.mjs",
+    "cf:dev": "npx wrangler pages dev public",
+    "cf:deploy": "npx wrangler pages deploy public --project-name aoede"
+  }
+}

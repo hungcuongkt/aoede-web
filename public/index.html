@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tìm Room, Chia Team AOE DE</title>
+  <meta name="description" content="Tìm phòng AoE DE trực tiếp, chia team thông minh Top 1-4 & cân kèo 1 Khỏe + 1 Yếu, BXH Team/Solo Rank, xem Live Twitch và Chat cộng đồng." />
+  <meta name="theme-color" content="#59371e" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L56 14v18c0 15-10 25-24 28C18 57 8 47 8 32V14z' fill='%2359371e' stroke='%23e0b15c' stroke-width='4'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Segoe UI,Arial' font-weight='bold' font-size='24' fill='%23ffd166'%3EAoE%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="aoe-shell">
+    <!-- Top Ornate Title Plaque -->
+    <header class="aoe-banner-wrap">
+      <div class="aoe-banner">
+        <span class="banner-rivet left"></span>
+        <h1 id="bannerTitle">Tìm Room, Chia Team AOE DE</h1>
+        <span class="banner-rivet right"></span>
+      </div>
+    </header>
+
+    <div class="aoe-stage">
+      <!-- Row 1: Refresh + Filter Toolbar -->
+      <section class="toolbar-row">
+        <button id="btnRefresh" class="aoe-btn aoe-btn-primary" type="button">Làm Mới</button>
+
+        <div class="filter-bar">
+          <div class="filter-group">
+            <label for="selVersion" id="lblVersion">Bản:</label>
+            <select id="selVersion" class="aoe-select">
+              <option value="age1">AoE I: DE</option>
+              <option value="age2">AoE II: DE</option>
+              <option value="age3">AoE III: DE</option>
+              <option value="age4">AoE IV</option>
+            </select>
+          </div>
+
+          <div class="filter-group filter-search">
+            <input id="inpSearch" class="aoe-input" type="search" placeholder="Tìm phòng, bản đồ, chủ phòng, người chơi..." />
+          </div>
+
+          <div class="filter-group">
+            <select id="selType" class="aoe-select"></select>
+          </div>
+
+          <label class="aoe-check">
+            <input id="chkOpen" type="checkbox" />
+            <span id="lblOnlyOpen">Còn chỗ</span>
+          </label>
+
+          <label class="aoe-check hide-xs">
+            <input id="chkAuto" type="checkbox" checked />
+            <span id="lblAuto">Tự làm mới</span>
+          </label>
+
+          <div class="filter-group filter-lang">
+            <select id="selLang" class="aoe-select">
+              <option value="vi">Tiếng Việt</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Row 2: View Tabs + Online Users Badge + Download Offline App -->
+      <nav class="tab-bar" aria-label="Main Tabs">
+        <div class="tabs-left">
+          <button class="tab-btn active" data-tab="lobbies" id="tabLobbies" type="button">Sảnh Phòng</button>
+          <button class="tab-btn" data-tab="team" id="tabTeam" type="button">BXH Team Rank</button>
+          <button class="tab-btn" data-tab="solo" id="tabSolo" type="button">BXH Solo Rank</button>
+          <button class="tab-btn" data-tab="live" id="tabLive" type="button">● Live</button>
+        </div>
+
+        <div class="tabs-right">
+          <div class="online-pill" title="Tổng số người đang dùng Web & App Offline">
+            <span class="dot-green">●</span>
+            <span id="lblAppOnline">1 người đang dùng</span>
+          </div>
+          <a id="btnDownloadOffline" class="download-pill" href="https://drive.google.com/drive/folders/1-4Conqmq9qznWusdgCvXZvBwrs4qn0vR" target="_blank" rel="noopener noreferrer">
+            ⬇ <span id="lblDownloadOff">Tải Bản Offline (.exe)</span>
+          </a>
+        </div>
+      </nav>
+
+      <!-- Mobile Sub-Tab Switcher (only shown on phones < 768px inside Lobbies tab) -->
+      <div id="mobileSubTabs" class="mobile-subtabs">
+        <button class="msub-btn active" data-msub="rooms" id="msubRooms" type="button">Phòng</button>
+        <button class="msub-btn" data-msub="team" id="msubTeam" type="button">Chia Team</button>
+        <button class="msub-btn" data-msub="chat" id="msubChat" type="button">Chat</button>
+      </div>
+
+      <!-- Main Body: Standard (Lobbies / Team Rank / Solo Rank) -->
+      <main id="mainBody" class="main-body">
+        <!-- Left Column -->
+        <section id="leftCol" class="left-col">
+          <!-- View 1: Lobbies + Player Roster -->
+          <div id="lobbiesView" class="lobbies-view">
+            <div class="panel-box lobby-panel">
+              <div class="table-scroll">
+                <table class="aoe-table" id="lobbyTable">
+                  <thead id="lobbyHead"></thead>
+                  <tbody id="lobbyBody"></tbody>
+                </table>
+              </div>
+              <div id="lobbyCards" class="mobile-cards"></div>
+            </div>
+
+            <div class="panel-box player-panel">
+              <div class="panel-hdr" id="roomDetailHdr">Chọn một phòng để xem danh sách người chơi</div>
+              <div class="gold-divider"></div>
+              <div class="table-scroll">
+                <table class="aoe-table player-table" id="playerTable">
+                  <thead id="playerHead"></thead>
+                  <tbody id="playerBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- View 2: Leaderboard (Team Rank / Solo Rank) -->
+          <div id="leaderboardView" class="panel-box lb-view hidden">
+            <div class="lb-hdr">
+              <div class="lb-title" id="lbTitle">Bảng Xếp Hạng</div>
+              <div class="lb-controls">
+                <input id="inpLbSearch" class="aoe-input lb-search" type="search" placeholder="Lọc tên / quốc gia..." />
+                <label class="aoe-check">
+                  <input id="chkLbVn" type="checkbox" />
+                  <span id="lblLbVn">Chỉ Việt Nam (VN)</span>
+                </label>
+              </div>
+            </div>
+            <div class="gold-divider"></div>
+            <div class="table-scroll">
+              <table class="aoe-table lb-table">
+                <thead id="lbHead"></thead>
+                <tbody id="lbBody"></tbody>
+              </table>
+            </div>
+            <div class="lb-pager">
+              <button id="btnLbPrev" class="aoe-btn aoe-btn-sm" type="button">◀ Trang trước</button>
+              <span id="lblLbPage" class="lb-page-info">-</span>
+              <button id="btnLbNext" class="aoe-btn aoe-btn-sm" type="button">Trang sau ▶</button>
+            </div>
+          </div>
+
+          <!-- Bottom Action Bar -->
+          <div class="bottom-actions">
+            <button id="btnJoinRoom" class="aoe-btn" type="button">Vào Room Luôn</button>
+            <button id="btnBalanceCopy" class="aoe-btn" type="button" disabled>Chia Team</button>
+            <button id="btnClearBinds" class="aoe-btn" type="button">Xóa Ghép Cặp</button>
+          </div>
+        </section>
+
+        <!-- Horizontal Drag Handle (Desktop) -->
+        <div id="hResizer" class="h-resizer" title="Kéo trái/phải để đổi độ rộng"></div>
+
+        <!-- Right Tool Panel: 3 Resizable Sections (Team Split, Player Info, Shared Community Chat) -->
+        <aside id="rightPanel" class="panel-box right-panel">
+          <div class="panel-hdr" id="toolPanelTitle">Công Cụ & Chia Đội</div>
+          <div class="gold-divider"></div>
+
+          <div id="rightStack" class="right-stack">
+            <!-- Section 1: Smart Team Balancer -->
+            <section id="paneGroup" class="right-pane pane-group">
+              <div class="sec-hdr">
+                <span class="sec-title" id="lblGroupTitle">Chia Team (Top 1–4)</span>
+                <span class="sec-fair" id="lblFairness"></span>
+              </div>
+
+              <div class="opt-pills" id="optPills">
+                <button class="opt-pill active" data-opt="0" type="button">Tùy Chọn 1</button>
+                <button class="opt-pill" data-opt="1" type="button">Tùy Chọn 2</button>
+                <button class="opt-pill" data-opt="2" type="button">Tùy Chọn 3</button>
+              </div>
+
+              <div class="fairness-track">
+                <div id="fairnessFill" class="fairness-fill" style="width: 0%"></div>
+              </div>
+
+              <div id="groupOutput" class="group-output"></div>
+
+              <div class="group-actions">
+                <button id="btnCopyTeam" class="aoe-btn aoe-btn-sm" type="button" disabled>Chia Team</button>
+                <button id="btnGroupDetail" class="aoe-btn aoe-btn-sm" type="button" disabled>Xem Chi Tiết</button>
+              </div>
+
+              <div id="lblBindHint" class="bind-hint">Chưa ghép cặp</div>
+              <div id="lblGroupHint" class="f2-callout"></div>
+            </section>
+
+            <div id="vResizer1" class="v-resizer" title="Kéo lên/xuống để co giãn"></div>
+
+            <!-- Section 2: Compact Player Info & Search -->
+            <section id="panePinfo" class="right-pane pane-pinfo">
+              <div class="pinfo-bar">
+                <span class="sec-title" id="lblPinfoTitle">Người chơi:</span>
+                <input id="inpPsearch" class="aoe-input pinfo-input" type="search" placeholder="Tên hoặc Profile ID..." />
+                <button id="btnFindPlayer" class="aoe-btn aoe-btn-xs" type="button">Tìm</button>
+                <button id="btnCopyPinfo" class="aoe-btn aoe-btn-xs" type="button">Copy</button>
+              </div>
+              <pre id="pinfoOutput" class="pinfo-output"></pre>
+            </section>
+
+            <div id="vResizer2" class="v-resizer" title="Kéo lên/xuống để co giãn"></div>
+
+            <!-- Section 3: Twitch-Style Shared No-Login Community Chat -->
+            <section id="paneChat" class="right-pane pane-chat">
+              <div class="sec-hdr">
+                <span class="sec-title" id="lblChatTitle">Chat Cộng Đồng (Web + App .exe)</span>
+                <span class="chat-status" id="lblChatStatus">○ Đang kết nối...</span>
+              </div>
+
+              <div class="chat-name-row">
+                <button id="btnChatColor" class="chat-color-dot" type="button" title="Bấm để đổi màu tên">●</button>
+                <label for="inpChatName" id="lblChatName" class="chat-name-lbl">Tên ingame:</label>
+                <input id="inpChatName" class="aoe-input chat-name-inp" type="text" maxlength="28" placeholder="Nhập tên ingame..." />
+              </div>
+
+              <div id="chatFeed" class="chat-feed"></div>
+
+              <form id="chatForm" class="chat-msg-row">
+                <input id="inpChatMsg" class="aoe-input chat-msg-inp" type="text" maxlength="300" autocomplete="off" placeholder="Nhắn gì đó với anh em..." />
+                <button id="btnChatSend" class="aoe-btn aoe-btn-sm" type="submit">Gửi</button>
+              </form>
+            </section>
+          </div>
+        </aside>
+      </main>
+
+      <!-- Live Twitch Full-Width Body -->
+      <section id="liveBody" class="live-body hidden">
+        <div class="panel-box live-player-col">
+          <div class="live-hdr">
+            <div class="live-title" id="lblTwTitle">● Xem Live Twitch Trực Tiếp</div>
+            <div class="live-hdr-btns">
+              <button id="btnTwStop" class="aoe-btn aoe-btn-xs" type="button">Tắt Live</button>
+              <a id="btnTwBrowser" class="aoe-btn aoe-btn-xs" href="https://www.twitch.tv/directory/category/age-of-empires" target="_blank" rel="noopener noreferrer">Mở Trình Duyệt</a>
+            </div>
+          </div>
+          <div class="gold-divider"></div>
+          <div id="twitchPlayerWrap" class="twitch-player-wrap">
+            <div class="twitch-placeholder" id="twitchPlaceholder">
+              <div class="tw-ph-title">● AoE DE Live Twitch</div>
+              <div class="tw-ph-sub" id="lblTwHint">Chạm vào một kênh để xem trực tiếp ngay tại đây.</div>
+            </div>
+          </div>
+          <div class="live-foot" id="lblTwNowDesc"></div>
+        </div>
+
+        <aside class="panel-box live-list-col">
+          <div class="panel-hdr" id="lblTwListTitle">Kênh Đang Live</div>
+          <div class="gold-divider"></div>
+          <div class="live-search-row">
+            <input id="inpTwSearch" class="aoe-input" type="search" placeholder="Tìm kênh live..." />
+            <button id="btnTwRefresh" class="aoe-btn aoe-btn-xs" type="button">Làm Mới</button>
+          </div>
+          <div id="twitchChannelList" class="twitch-channel-list"></div>
+          <div class="live-list-foot">
+            <a id="btnTwDir" class="aoe-btn aoe-btn-sm" href="https://www.twitch.tv/directory/category/age-of-empires" target="_blank" rel="noopener noreferrer">Mở Trang Twitch</a>
+          </div>
+        </aside>
+      </section>
+    </div>
+
+    <!-- Bottom Status Strip -->
+    <footer class="status-strip">
+      <span id="lblStatus" class="status-left">Đang tải dữ liệu...</span>
+      <span id="lblRoomCount" class="status-mid"></span>
+      <span class="status-right"><strong>HungCuongKT</strong> · AoE DE Web v1.6.7</span>
+    </footer>
+  </div>
+
+  <!-- Team Split Detail Modal -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <span id="detailTitle">Chi Tiết Chia Team</span>
+        <button id="btnCloseDetail" class="modal-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="gold-divider"></div>
+      <div id="detailContent" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
