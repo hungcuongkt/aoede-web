@@ -37,7 +37,8 @@
           </div>
 
           <div class="filter-group filter-search">
-            <input id="inpSearch" class="aoe-input" type="search" placeholder="Tìm phòng, bản đồ, chủ phòng, người chơi..." />
+            <label for="inpSearch" id="lblSearch">Tìm:</label>
+            <input id="inpSearch" class="aoe-input" type="search" placeholder="Tên phòng, bản đồ, chủ phòng..." />
           </div>
 
           <div class="filter-group">
@@ -49,12 +50,17 @@
             <span id="lblOnlyOpen">Còn chỗ</span>
           </label>
 
-          <label class="aoe-check hide-xs">
-            <input id="chkAuto" type="checkbox" checked />
-            <span id="lblAuto">Tự làm mới</span>
-          </label>
+          <div class="filter-group filter-auto hide-xs">
+            <label class="aoe-check">
+              <input id="chkAuto" type="checkbox" checked />
+              <span id="lblAuto">Tự làm mới</span>
+            </label>
+            <input id="inpInterval" class="aoe-input aoe-spin" type="number" min="5" max="120" step="5" value="10" />
+            <span id="lblSecUnit" class="sec-unit">giây</span>
+          </div>
 
           <div class="filter-group filter-lang">
+            <label for="selLang" id="lblLang">Ngôn ngữ:</label>
             <select id="selLang" class="aoe-select">
               <option value="vi">Tiếng Việt</option>
               <option value="en">English</option>

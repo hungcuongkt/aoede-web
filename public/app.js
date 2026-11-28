@@ -53,6 +53,8 @@ const state = {
   chatOnline: false,
   appOnlineCount: 1,
   chatLastSend: 0,
+  autoIntervalSec: Math.max(5, Math.min(120, Number(localStorage.getItem("aoede_interval") || 10))),
+  latestOfflineVer: null,
   autoTimer: null,
 };
 
@@ -114,10 +116,16 @@ function applyLanguage() {
   document.title = tr("banner_title", l);
   $("bannerTitle").textContent = tr("banner_title", l);
   $("lblVersion").textContent = tr("version_label", l);
+  $("lblSearch").textContent = tr("search_label", l);
+  $("lblLang").textContent = tr("lang_label", l);
+  $("lblSecUnit").textContent = tr("sec_unit", l);
   $("btnRefresh").textContent = tr("btn_refresh", l);
   $("inpSearch").placeholder = tr("search_placeholder", l);
   $("lblOnlyOpen").textContent = tr("only_open", l);
   $("lblAuto").textContent = tr("auto_refresh", l);
+  $("lblDownloadOff").textContent = state.latestOfflineVer
+    ? tr("btn_download_off_ver", l, { ver: state.latestOfflineVer })
+    : tr("btn_download_off", l);
   $("tabLobbies").textContent = tr("tab_lobbies", l);
   $("tabTeam").textContent = tr("tab_team", l);
   $("tabSolo").textContent = tr("tab_solo", l);
@@ -173,7 +181,9 @@ function applyLanguage() {
   renderSelectedRoom();
   renderLeaderboard();
   renderTwitch();
-  if (!state.selectedPlayerObj && !$("pinfoOutput").textContent.trim()) {
+  if (state.selectedPlayerObj) {
+    $("pinfoOutput").textContent = formatPlayerCard(state.selectedPlayerObj);
+  } else {
     $("pinfoOutput").textContent = tr("pinfo_hint", l);
   }
 }
@@ -263,10 +273,11 @@ async function fetchLobbies() {
 function scheduleAutoRefresh() {
   clearTimeout(state.autoTimer);
   if ($("chkAuto").checked) {
+    const ms = Math.max(5, Math.min(120, Number(state.autoIntervalSec || 10))) * 1000;
     state.autoTimer = setTimeout(() => {
       if (state.activeTab === "lobbies") fetchLobbies();
       else scheduleAutoRefresh();
-    }, 12_000);
+    }, ms);
   }
 }
 
@@ -674,7 +685,7 @@ function renderDetailModal() {
         .join("")}
     </div>`;
 
-  const vsPayload = `${opt.vs_text} Team1:${opt.team1_sum} Team2:${opt.team2_sum} Diff:${opt.diff} | GLHF ! no cry no blame GG`;
+  const vsPayload = `${opt.vs_text} Team1:${opt.team1_sum} Team2:${opt.team2_sum} Diff:${opt.diff} | GLHF ! no cry no blame GG | https://aoe1de.pages.dev`;
 
   $("detailContent").innerHTML = `
     <div class="detail-codes">
@@ -1079,6 +1090,7 @@ async function fetchLatestOfflineRelease() {
     const link = $("btnDownloadOffline");
     link.href = data.folder_url || DRIVE_FOLDER_URL;
     if (data.latest_version) {
+      state.latestOfflineVer = data.latest_version;
       $("lblDownloadOff").textContent = tr("btn_download_off_ver", state.lang, { ver: data.latest_version });
     }
   } catch {
@@ -1091,6 +1103,7 @@ async function fetchLatestOfflineRelease() {
 function init() {
   $("selLang").value = state.lang;
   $("selVersion").value = state.version;
+  $("inpInterval").value = String(state.autoIntervalSec);
   $("inpChatName").value = localStorage.getItem("aoede_chat_name") || "";
   $("btnChatColor").style.color = state.chatColor;
   document.body.dataset.msub = state.mobileSubTab;
@@ -1128,6 +1141,19 @@ function init() {
   $("selType").onchange = applyLobbyFilter;
   $("chkOpen").onchange = applyLobbyFilter;
   $("chkAuto").onchange = scheduleAutoRefresh;
+  $("inpInterval").onchange = () => {
+    const val = Math.max(5, Math.min(120, Math.round(Number($("inpInterval").value || 10))));
+    state.autoIntervalSec = val;
+    $("inpInterval").value = String(val);
+    localStorage.setItem("aoede_interval", String(val));
+    scheduleAutoRefresh();
+  };
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "F5" && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      $("btnRefresh").click();
+    }
+  });
 
   // Tabs
   document.querySelectorAll(".tab-btn").forEach((b) => {

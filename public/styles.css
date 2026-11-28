@@ -197,8 +197,26 @@ html, body {
 }
 
 .filter-search {
-  flex: 1 1 170px;
-  min-width: 130px;
+  flex: 0 1 210px;
+  width: 210px;
+  min-width: 140px;
+}
+
+.filter-auto {
+  gap: 4px;
+}
+
+.aoe-spin {
+  width: 54px !important;
+  text-align: center;
+  padding: 3px 4px;
+  font-family: var(--font-mono);
+}
+
+.sec-unit {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg-muted);
 }
 
 .filter-lang {
@@ -1461,6 +1479,11 @@ html, body {
   .filter-bar {
     padding: 6px;
     gap: 6px;
+  }
+
+  .filter-search {
+    flex: 1 1 100%;
+    width: 100%;
   }
 
   .filter-lang {
