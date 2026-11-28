@@ -297,7 +297,7 @@ export const LEADERBOARD_NAMES = {
   age4: { 17: "RM Solo", 18: "RM Team", 0: "Quick Match" },
 };
 
-export function tr(key, lang = "vi", vars = {}) {
+export function tr(key, lang = "en", vars = {}) {
   const pair = STRINGS[key];
   let txt = pair ? (lang === "vi" ? pair[0] : pair[1]) : key;
   for (const [k, v] of Object.entries(vars)) {
@@ -343,13 +343,13 @@ export function civLabel(civId, version = "age1") {
   return civId === 0 || civId === -1 ? "Random" : "-";
 }
 
-export function regionLabel(code, lang = "vi") {
+export function regionLabel(code, lang = "en") {
   if (!code) return "-";
   const pair = SERVER_REGIONS[String(code).toLowerCase()];
   return pair ? (lang === "vi" ? pair[0] : pair[1]) : code;
 }
 
-export function countryLabel(code, lang = "vi") {
+export function countryLabel(code, lang = "en") {
   if (!code) return "-";
   const c = String(code).toLowerCase();
   const pair = COUNTRIES[c];

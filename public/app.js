@@ -25,7 +25,7 @@ import {
 const DRIVE_FOLDER_URL = "https://drive.google.com/drive/folders/1-4Conqmq9qznWusdgCvXZvBwrs4qn0vR";
 
 const state = {
-  lang: localStorage.getItem("aoede_lang") || "vi",
+  lang: localStorage.getItem("aoede_lang") || "en",
   version: localStorage.getItem("aoede_ver") || "age1",
   activeTab: "lobbies",
   mobileSubTab: "rooms",
