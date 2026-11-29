@@ -446,11 +446,17 @@ function renderPlayerHeader() {
 function playersWithOverrides(players) {
   return (players || []).map((p) => {
     const pid = Number(p.profile_id || 0);
+    const baseRating = Number(p.rating || 0);
+    if (baseRating > 0) {
+      // Players with official API Elo are locked (no manual override allowed)
+      if (state.manualElos[pid]) delete state.manualElos[pid];
+      return { ...p, _can_edit_elo: false, _manual_elo: false };
+    }
     const ov = state.manualElos[pid];
     if (ov && ov > 0) {
-      return { ...p, rating: ov, _manual_elo: true };
+      return { ...p, rating: ov, _manual_elo: true, _can_edit_elo: true };
     }
-    return p;
+    return { ...p, _manual_elo: false, _can_edit_elo: true };
   });
 }
 
@@ -491,14 +497,18 @@ function renderSelectedRoom() {
       const wr = total > 0 ? Math.round((p.wins / total) * 100) : null;
       const wrCls = wr == null ? "" : wr >= 55 ? "wr-hi" : wr < 45 ? "wr-lo" : "";
       const isManual = Boolean(p._manual_elo);
+      const canEditElo = Boolean(p._can_edit_elo);
       const lowGames = !isManual && p.rating && total > 0 && total < 10;
       const ratingDisp = p.rating ? `${p.rating}${isManual ? "*" : ""}` : "-";
+      const editBtnHtml = canEditElo
+        ? `<button type="button" class="elo-edit-btn" data-edit-elo="${pid}" data-alias="${escapeHtml(p.alias)}" title="${editTip}">✎</button>`
+        : "";
       return `<tr data-pid="${pid}">
         <td class="num">${idx + 1}</td>
         <td><strong>${escapeHtml(p.alias)}</strong></td>
         <td class="num"><input type="checkbox" class="bind-chk bind-ally" data-bind="ally" data-pid="${pid}" ${allySet.has(pid) ? "checked" : ""} /></td>
         <td class="num"><input type="checkbox" class="bind-chk bind-enemy" data-bind="enemy" data-pid="${pid}" ${enemySet.has(pid) ? "checked" : ""} /></td>
-        <td class="elo-cell ${isManual ? "elo-manual" : ""}">${ratingDisp}${lowGames ? `<span class="low-games-badge" title="${lowTip}">⚠</span>` : ""}<button type="button" class="elo-edit-btn" data-edit-elo="${pid}" data-alias="${escapeHtml(p.alias)}" title="${editTip}">✎</button></td>
+        <td class="elo-cell ${isManual ? "elo-manual" : ""}">${ratingDisp}${lowGames ? `<span class="low-games-badge" title="${lowTip}">⚠</span>` : ""}${editBtnHtml}</td>
         <td class="num">${total > 0 ? `${p.wins}/${p.losses}` : "-"}</td>
         <td class="num ${wrCls}">${wr != null ? `${wr}%` : "-"}</td>
         <td>${escapeHtml(civLabel(p.civ_id, room.version))}</td>
@@ -1297,6 +1307,9 @@ function init() {
     if (editBtn) {
       e.stopPropagation();
       const pid = Number(editBtn.dataset.editElo);
+      const room = getSelectedRoom();
+      const rawPlayer = (room?.players || []).find((x) => Number(x.profile_id) === pid);
+      if (!rawPlayer || Number(rawPlayer.rating || 0) > 0) return;
       const alias = editBtn.dataset.alias || `#${pid}`;
       const cur = state.manualElos[pid] || "";
       const ans = window.prompt(tr("edit_elo_prompt", state.lang, { name: alias }), String(cur));

@@ -61,10 +61,13 @@ export const STRINGS = {
   group_mode_elo: ["ELO", "ELO"],
   group_mode_skill: ["Skill+WR", "Skill+WR"],
   edit_elo_prompt: [
-    "Nhập ELO thủ công cho {name} (400–3500, xóa trắng để đặt lại ELO gốc):",
-    "Enter manual ELO for {name} (400–3500, leave empty to reset):",
+    "Người chơi {name} chưa có ELO — nhập ELO tạm (400–3500, xóa trắng để bỏ):",
+    "{name} has no ELO — enter estimated ELO (400–3500, leave empty to clear):",
   ],
-  edit_elo_tip: ["Bấm để sửa ELO thủ công (hữu ích khi thiếu ELO hoặc nick phụ)", "Click to set manual ELO (for unranked/smurf players)"],
+  edit_elo_tip: [
+    "Nhập ELO tạm (chỉ áp dụng cho người chơi chưa có ELO)",
+    "Enter estimated ELO (only for unranked players with no ELO)",
+  ],
   low_games_warn: ["Ít hơn 10 trận — ELO có thể chưa ổn định", "Fewer than 10 games — ELO may be unreliable"],
   group_team_a: ["Đội 1", "Team 1"],
   group_team_b: ["Đội 2", "Team 2"],
