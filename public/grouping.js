@@ -115,14 +115,28 @@ function analyzeCarryMatch(players, ratings, sortedIdx, rankOf, team1Set) {
   return bestInfo;
 }
 
-export function solveGroupsOptions(players, bindings = [], maxOptions = 3) {
+export function effectiveRating(player, mode = "elo") {
+  const base = Number(player?.rating);
+  if (!Number.isFinite(base) || base <= 0) return 0;
+  if (mode !== "skill") return Math.round(base);
+  const wins = Number(player?.wins || 0);
+  const losses = Number(player?.losses || 0);
+  const games = wins + losses;
+  if (games <= 0) return Math.round(base);
+  const wr = (wins / games) * 100;
+  const confidence = Math.min(1, games / 20);
+  const mult = Math.max(0.9, Math.min(1.1, 1 + ((wr - 50) / 500) * confidence));
+  return Math.max(1, Math.round(base * mult));
+}
+
+export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode = "elo") {
   const n = players.length;
   if (n < 2 || n % 2 !== 0) return [];
 
   const ratings = [];
   for (const p of players) {
-    const r = Number(p.rating);
-    if (!Number.isFinite(r) || r <= 0) return [];
+    const r = effectiveRating(p, mode);
+    if (r <= 0) return [];
     ratings.push(r);
   }
 
@@ -233,16 +247,17 @@ export function solveGroupsOptions(players, bindings = [], maxOptions = 3) {
     const carryMatch = analyzeCarryMatch(players, ratings, sortedIdx, rankOf, team1Set);
 
     const team1Players = players
-      .map((p, i) => ({ tier: tierOfIdx.get(i), player: p, t: teams[i] }))
+      .map((p, i) => ({ tier: tierOfIdx.get(i), player: p, eff: ratings[i], t: teams[i] }))
       .filter((x) => x.t === 1)
-      .sort((a, b) => Number(b.player.rating) - Number(a.player.rating) || a.tier - b.tier);
+      .sort((a, b) => b.eff - a.eff || a.tier - b.tier);
 
     const team2Players = players
-      .map((p, i) => ({ tier: tierOfIdx.get(i), player: p, t: teams[i] }))
+      .map((p, i) => ({ tier: tierOfIdx.get(i), player: p, eff: ratings[i], t: teams[i] }))
       .filter((x) => x.t === 2)
-      .sort((a, b) => Number(b.player.rating) - Number(a.player.rating) || a.tier - b.tier);
+      .sort((a, b) => b.eff - a.eff || a.tier - b.tier);
 
     rawCandidates.push({
+      mode,
       pattern,
       pattern_compact: digits,
       vs_text: vsText,
