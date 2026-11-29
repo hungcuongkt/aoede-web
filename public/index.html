@@ -76,6 +76,7 @@
           <button class="tab-btn" data-tab="team" id="tabTeam" type="button">Team Rank</button>
           <button class="tab-btn" data-tab="solo" id="tabSolo" type="button">Solo Rank</button>
           <button class="tab-btn" data-tab="live" id="tabLive" type="button">● Live</button>
+          <button class="tab-btn" data-tab="mod" id="tabMod" type="button">MOD</button>
         </div>
 
         <div class="tabs-right">
@@ -161,75 +162,91 @@
         <!-- Horizontal Drag Handle (Desktop) -->
         <div id="hResizer" class="h-resizer" title="Drag left/right to resize panel width"></div>
 
-        <!-- Right Tool Panel: 3 Resizable Sections (Team Split, Player Info, Shared Community Chat) -->
+        <!-- Right Tool Panel: Team Split + Shared Community Chat + Slide-In Player Info Drawer -->
         <aside id="rightPanel" class="panel-box right-panel">
-          <div class="panel-hdr" id="toolPanelTitle">Tools &amp; Team Balancer</div>
+          <div class="panel-hdr right-panel-hdr">
+            <span id="toolPanelTitle">Tools &amp; Team Balancer</span>
+            <button id="btnOpenPinfo" class="hdr-mini-btn" type="button">🔍 Lookup</button>
+          </div>
           <div class="gold-divider"></div>
 
-          <div id="rightStack" class="right-stack">
-            <!-- Section 1: Smart Team Balancer -->
-            <section id="paneGroup" class="right-pane pane-group">
-              <div class="sec-hdr">
-                <span class="sec-title" id="lblGroupTitle">Team Split (Top 1–4)</span>
-                <span class="sec-fair" id="lblFairness"></span>
+          <div class="right-body-wrap">
+            <div id="rightStack" class="right-stack">
+              <!-- Section 1: Smart Team Balancer -->
+              <section id="paneGroup" class="right-pane pane-group">
+                <div class="sec-hdr">
+                  <div class="sec-title-wrap">
+                    <span class="sec-title" id="lblGroupTitle">Team Split (Top 1–4)</span>
+                    <div class="mode-switch" id="groupModeToggle">
+                      <button class="mode-pill active" data-gmode="elo" type="button">ELO</button>
+                      <button class="mode-pill" data-gmode="skill" type="button">Skill+WR</button>
+                    </div>
+                  </div>
+                  <span class="sec-fair" id="lblFairness"></span>
+                </div>
+
+                <div class="opt-pills" id="optPills">
+                  <button class="opt-pill active" data-opt="0" type="button">Option 1</button>
+                  <button class="opt-pill" data-opt="1" type="button">Option 2</button>
+                  <button class="opt-pill" data-opt="2" type="button">Option 3</button>
+                </div>
+
+                <div class="fairness-track">
+                  <div id="fairnessFill" class="fairness-fill" style="width: 0%"></div>
+                </div>
+
+                <div id="groupOutput" class="group-output"></div>
+
+                <div class="group-actions">
+                  <button id="btnCopyTeam" class="aoe-btn aoe-btn-sm" type="button" disabled>Balance Teams</button>
+                  <button id="btnGroupDetail" class="aoe-btn aoe-btn-sm" type="button" disabled>Details</button>
+                </div>
+
+                <div id="lblBindHint" class="bind-hint">No bindings</div>
+                <div id="lblGroupHint" class="f2-callout"></div>
+              </section>
+
+              <div id="vResizer1" class="v-resizer" title="Drag up/down to resize"></div>
+
+              <!-- Section 2: Twitch-Style Shared No-Login Community Chat -->
+              <section id="paneChat" class="right-pane pane-chat">
+                <div class="sec-hdr">
+                  <span class="sec-title" id="lblChatTitle">Lobby Chat (Web + App .exe)</span>
+                  <span class="chat-status" id="lblChatStatus">○ Connecting...</span>
+                </div>
+
+                <div class="chat-name-row">
+                  <button id="btnChatColor" class="chat-color-dot" type="button" title="Click to change username color">●</button>
+                  <label for="inpChatName" id="lblChatName" class="chat-name-lbl">In-game:</label>
+                  <input id="inpChatName" class="aoe-input chat-name-inp" type="text" maxlength="28" placeholder="Enter in-game name..." />
+                </div>
+
+                <div id="chatFeed" class="chat-feed"></div>
+
+                <form id="chatForm" class="chat-msg-row">
+                  <input id="inpChatMsg" class="aoe-input chat-msg-inp" type="text" maxlength="300" autocomplete="off" placeholder="Send a message..." />
+                  <button id="btnChatSend" class="aoe-btn aoe-btn-sm" type="submit">Send</button>
+                </form>
+              </section>
+            </div>
+
+            <!-- Slide-In Player Info Drawer (slides from right edge, covers exact Team Split + Chat area) -->
+            <div id="pinfoDrawer" class="pinfo-drawer" aria-hidden="true">
+              <div class="pinfo-drawer-hdr">
+                <span id="lblDrawerTitle" class="pinfo-drawer-title">👤 Player Info</span>
+                <button id="btnClosePinfo" class="drawer-close-btn" type="button">✕ Close</button>
               </div>
-
-              <div class="opt-pills" id="optPills">
-                <button class="opt-pill active" data-opt="0" type="button">Option 1</button>
-                <button class="opt-pill" data-opt="1" type="button">Option 2</button>
-                <button class="opt-pill" data-opt="2" type="button">Option 3</button>
+              <div class="gold-divider"></div>
+              <div class="pinfo-drawer-body">
+                <div class="pinfo-bar">
+                  <span class="sec-title" id="lblPinfoTitle">Player:</span>
+                  <input id="inpPsearch" class="aoe-input pinfo-input" type="search" placeholder="Name or Profile ID..." />
+                  <button id="btnFindPlayer" class="aoe-btn aoe-btn-xs" type="button">Find</button>
+                  <button id="btnCopyPinfo" class="aoe-btn aoe-btn-xs" type="button">Copy</button>
+                </div>
+                <pre id="pinfoOutput" class="pinfo-output"></pre>
               </div>
-
-              <div class="fairness-track">
-                <div id="fairnessFill" class="fairness-fill" style="width: 0%"></div>
-              </div>
-
-              <div id="groupOutput" class="group-output"></div>
-
-              <div class="group-actions">
-                <button id="btnCopyTeam" class="aoe-btn aoe-btn-sm" type="button" disabled>Balance Teams</button>
-                <button id="btnGroupDetail" class="aoe-btn aoe-btn-sm" type="button" disabled>Details</button>
-              </div>
-
-              <div id="lblBindHint" class="bind-hint">No bindings</div>
-              <div id="lblGroupHint" class="f2-callout"></div>
-            </section>
-
-            <div id="vResizer1" class="v-resizer" title="Drag up/down to resize"></div>
-
-            <!-- Section 2: Compact Player Info & Search -->
-            <section id="panePinfo" class="right-pane pane-pinfo">
-              <div class="pinfo-bar">
-                <span class="sec-title" id="lblPinfoTitle">Player:</span>
-                <input id="inpPsearch" class="aoe-input pinfo-input" type="search" placeholder="Name or Profile ID..." />
-                <button id="btnFindPlayer" class="aoe-btn aoe-btn-xs" type="button">Find</button>
-                <button id="btnCopyPinfo" class="aoe-btn aoe-btn-xs" type="button">Copy</button>
-              </div>
-              <pre id="pinfoOutput" class="pinfo-output"></pre>
-            </section>
-
-            <div id="vResizer2" class="v-resizer" title="Drag up/down to resize"></div>
-
-            <!-- Section 3: Twitch-Style Shared No-Login Community Chat -->
-            <section id="paneChat" class="right-pane pane-chat">
-              <div class="sec-hdr">
-                <span class="sec-title" id="lblChatTitle">Lobby Chat (Web + App .exe)</span>
-                <span class="chat-status" id="lblChatStatus">○ Connecting...</span>
-              </div>
-
-              <div class="chat-name-row">
-                <button id="btnChatColor" class="chat-color-dot" type="button" title="Click to change username color">●</button>
-                <label for="inpChatName" id="lblChatName" class="chat-name-lbl">In-game:</label>
-                <input id="inpChatName" class="aoe-input chat-name-inp" type="text" maxlength="28" placeholder="Enter in-game name..." />
-              </div>
-
-              <div id="chatFeed" class="chat-feed"></div>
-
-              <form id="chatForm" class="chat-msg-row">
-                <input id="inpChatMsg" class="aoe-input chat-msg-inp" type="text" maxlength="300" autocomplete="off" placeholder="Send a message..." />
-                <button id="btnChatSend" class="aoe-btn aoe-btn-sm" type="submit">Send</button>
-              </form>
-            </section>
+            </div>
           </div>
         </aside>
       </main>
@@ -267,13 +284,42 @@
           </div>
         </aside>
       </section>
+
+      <!-- MOD Pack & Install Guide Body -->
+      <section id="modBody" class="panel-box mod-body hidden">
+        <div class="panel-hdr mod-main-hdr" id="lblModHeader">AoE I: DE Essential Visual Mods — Small Trees · Terrain Grid · Golden Berries</div>
+        <div class="gold-divider"></div>
+        <div class="mod-cards">
+          <article class="mod-card">
+            <span class="mod-badge mod-badge-green" id="lblModFeatBadge">ESSENTIAL VISUAL MOD PACK</span>
+            <h2 class="mod-card-title" id="lblModFeatTitle">Included Mods Overview</h2>
+            <div class="gold-divider"></div>
+            <div class="mod-card-desc" id="lblModFeatDesc"></div>
+          </article>
+
+          <article class="mod-card">
+            <span class="mod-badge mod-badge-blue" id="lblModGuideBadge">QUICK INSTALL GUIDE · STEAM &amp; XBOX</span>
+            <h2 class="mod-card-title" id="lblModGuideTitle">Download &amp; Install into SPL Folder</h2>
+            <div class="gold-divider"></div>
+            <div class="mod-card-desc" id="lblModGuideDesc"></div>
+            <a class="mod-link-box" href="https://drive.google.com/drive/folders/1oKuKQcI2vCXR3SMbV6G_A6kDlXV-su30" target="_blank" rel="noopener noreferrer">
+              https://drive.google.com/drive/folders/1oKuKQcI2vCXR3SMbV6G_A6kDlXV-su30
+            </a>
+            <div class="mod-actions">
+              <a id="btnModDownload" class="aoe-btn" href="https://drive.google.com/drive/folders/1oKuKQcI2vCXR3SMbV6G_A6kDlXV-su30" target="_blank" rel="noopener noreferrer">Download MOD Pack (Drive)</a>
+              <button id="btnModCopy" class="aoe-btn" type="button">Copy Link</button>
+            </div>
+          </article>
+        </div>
+        <div class="mod-footer" id="lblModFooter">Fully compatible with both Xbox (Microsoft Store) and Steam — GLHF!</div>
+      </section>
     </div>
 
     <!-- Bottom Status Strip -->
     <footer class="status-strip">
       <span id="lblStatus" class="status-left">Loading live lobbies...</span>
       <span id="lblRoomCount" class="status-mid"></span>
-      <span class="status-right"><strong>HungCuongKT</strong> · AoE DE Web v1.7.0</span>
+      <span class="status-right"><strong>HungCuongKT</strong> · AoE DE Web v1.7.4</span>
     </footer>
   </div>
 

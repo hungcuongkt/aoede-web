@@ -627,6 +627,42 @@ html, body {
   flex-shrink: 0;
 }
 
+.right-panel-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  padding: 5px 8px 5px 10px;
+}
+
+.hdr-mini-btn {
+  background: #263138;
+  color: var(--gold-text);
+  border: 1px solid var(--gold-border);
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hdr-mini-btn:hover {
+  background: #3a454d;
+  color: var(--gold-selected);
+  border-color: var(--gold-selected);
+}
+
+.right-body-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .right-stack {
   flex: 1;
   min-height: 0;
@@ -644,18 +680,80 @@ html, body {
 }
 
 .pane-group {
-  flex: 0 0 47%;
-  min-height: 160px;
-}
-
-.pane-pinfo {
-  flex: 0 0 15%;
-  min-height: 68px;
+  flex: 0 0 50%;
+  min-height: 165px;
 }
 
 .pane-chat {
-  flex: 1 1 38%;
-  min-height: 130px;
+  flex: 1 1 50%;
+  min-height: 140px;
+}
+
+/* Slide-In Player Info Drawer (slides from right edge covering exact Team Split + Chat area) */
+.pinfo-drawer {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  background: var(--slate-panel);
+  border-left: 2px solid var(--gold-selected);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.58);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(104%);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pinfo-drawer.open {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.pinfo-drawer-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #252c31;
+  padding: 7px 9px;
+  flex-shrink: 0;
+}
+
+.pinfo-drawer-title {
+  color: var(--gold-selected);
+  font-size: 13px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawer-close-btn {
+  background: #4a2020;
+  color: #ffd6d6;
+  border: 1px solid var(--gold-selected);
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.drawer-close-btn:hover {
+  background: #7f1d1d;
+  color: #ffffff;
+}
+
+.pinfo-drawer-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px;
 }
 
 .sec-hdr {
@@ -670,6 +768,62 @@ html, body {
   font-size: 12.5px;
   font-weight: 700;
   color: var(--gold-text);
+}
+
+.sec-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mode-switch {
+  display: inline-flex;
+  border: 1px solid var(--gold-border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.mode-pill {
+  background: var(--header-bg);
+  color: var(--fg-muted);
+  border: none;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mode-pill.active {
+  background: #493b24;
+  color: var(--gold-selected);
+}
+
+.elo-edit-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--fg-muted);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0 3px;
+  margin-left: 3px;
+  border-radius: 2px;
+}
+
+.elo-edit-btn:hover {
+  color: var(--gold-selected);
+  border-color: var(--gold-border);
+  background: var(--slate-deep);
+}
+
+.low-games-badge {
+  color: #facc15;
+  font-size: 11px;
+  margin-left: 3px;
+  cursor: help;
+}
+
+.elo-manual {
+  color: #38bdf8 !important;
 }
 
 .sec-fair {
@@ -851,15 +1005,15 @@ html, body {
 
 .pinfo-output {
   flex: 1;
-  min-height: 30px;
+  min-height: 80px;
   overflow: auto;
   background: var(--slate-deep);
   border: 1px solid var(--gold-border);
   color: var(--fg-white);
   font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1.4;
-  padding: 5px 7px;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 8px 10px;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -1168,6 +1322,104 @@ html, body {
   flex-shrink: 0;
 }
 
+/* MOD Tab View */
+.mod-body {
+  flex: 1;
+  min-height: 0;
+  background: var(--slate-panel);
+}
+
+.mod-main-hdr {
+  color: var(--gold-selected);
+  font-size: 14px;
+  padding: 9px 14px;
+}
+
+.mod-cards {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 18px;
+}
+
+.mod-card {
+  background: var(--slate-dark);
+  border: 2px solid var(--gold-border);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mod-badge {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 2px;
+}
+
+.mod-badge-green {
+  background: #1d4d32;
+  color: #86efac;
+}
+
+.mod-badge-blue {
+  background: #1c4d66;
+  color: #bae6fd;
+}
+
+.mod-card-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--gold-selected);
+}
+
+.mod-card-desc {
+  flex: 1;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--fg-white);
+  white-space: pre-line;
+}
+
+.mod-link-box {
+  display: block;
+  background: var(--slate-deep);
+  border: 1.5px solid var(--gold-border);
+  color: #7dd3fc;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: center;
+  padding: 8px 10px;
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.mod-link-box:hover {
+  color: #bae6fd;
+}
+
+.mod-actions {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 8px;
+}
+
+.mod-footer {
+  background: var(--header-bg);
+  border-top: 1px solid var(--gold-divider);
+  color: var(--green);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  padding: 7px 12px;
+  flex-shrink: 0;
+}
+
 /* Status Footer */
 .status-strip {
   display: flex;
@@ -1425,14 +1677,25 @@ html, body {
   }
 
   .pane-group {
-    grid-column: 1 / -1;
     flex: none !important;
+    min-height: 240px;
   }
 
-  .pane-pinfo, .pane-chat {
+  .pane-chat {
     flex: none !important;
-    min-height: 220px;
-    max-height: 300px;
+    min-height: 240px;
+    max-height: 360px;
+  }
+
+  /* On tablet/mobile, slide Player Info drawer cleanly from right edge of viewport */
+  .pinfo-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    width: min(410px, 94vw);
+    z-index: 95;
   }
 
   .live-body {
@@ -1498,14 +1761,24 @@ html, body {
 
   .tabs-left {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 4px;
   }
 
   .tab-btn {
-    padding: 7px 4px;
-    font-size: 11.5px;
+    padding: 7px 2px;
+    font-size: 11px;
     text-align: center;
+  }
+
+  .mod-cards {
+    grid-template-columns: 1fr;
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .mod-actions {
+    grid-template-columns: 1fr;
   }
 
   .tabs-right {
@@ -1556,6 +1829,22 @@ html, body {
     display: none;
   }
 
+  body[data-msub="rooms"].pinfo-drawer-open .right-panel {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(10, 8, 6, 0.52);
+    border: none;
+    outline: none;
+  }
+
+  body[data-msub="rooms"].pinfo-drawer-open .right-panel > .panel-hdr,
+  body[data-msub="rooms"].pinfo-drawer-open .right-panel > .gold-divider,
+  body[data-msub="rooms"].pinfo-drawer-open #rightStack {
+    display: none;
+  }
+
   body[data-msub="team"] #leftCol,
   body[data-msub="chat"] #leftCol {
     display: none;
@@ -1571,8 +1860,7 @@ html, body {
     display: none;
   }
 
-  body[data-msub="chat"] #paneGroup,
-  body[data-msub="chat"] #panePinfo {
+  body[data-msub="chat"] #paneGroup {
     display: none;
   }
 

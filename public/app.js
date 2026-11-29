@@ -14,7 +14,7 @@ import {
   tr,
   versionDisplayName,
 } from "./i18n.js";
-import { solveGroupsOptions } from "./grouping.js";
+import { effectiveRating, solveGroupsOptions } from "./grouping.js";
 import {
   SharedAppPresence,
   SharedLiveChat,
@@ -23,9 +23,10 @@ import {
 } from "./chat.js";
 
 const DRIVE_FOLDER_URL = "https://drive.google.com/drive/folders/1-4Conqmq9qznWusdgCvXZvBwrs4qn0vR";
+const MOD_DRIVE_URL = "https://drive.google.com/drive/folders/1oKuKQcI2vCXR3SMbV6G_A6kDlXV-su30";
 
 const state = {
-  lang: localStorage.getItem("aoede_lang") || "en",
+  lang: localStorage.getItem("aoede_lang_v2") || "en",
   version: localStorage.getItem("aoede_ver") || "age1",
   activeTab: "lobbies",
   mobileSubTab: "rooms",
@@ -38,6 +39,8 @@ const state = {
   bindings: [],
   pendingAlly: null,
   pendingEnemy: null,
+  groupMode: "elo",
+  manualElos: {},
   groupOptions: [],
   selectedGroupOpt: 0,
   lastGroupText: "",
@@ -129,11 +132,25 @@ function applyLanguage() {
   $("tabLobbies").textContent = tr("tab_lobbies", l);
   $("tabTeam").textContent = tr("tab_team", l);
   $("tabSolo").textContent = tr("tab_solo", l);
+  $("tabMod").textContent = tr("tab_mod", l);
   updateTwitchTabLabel();
+  $("lblModHeader").textContent = tr("mod_header", l);
+  $("lblModFeatBadge").textContent = tr("mod_feat_badge", l);
+  $("lblModFeatTitle").textContent = tr("mod_feat_title", l);
+  $("lblModFeatDesc").textContent = tr("mod_feat_items", l);
+  $("lblModGuideBadge").textContent = tr("mod_guide_badge", l);
+  $("lblModGuideTitle").textContent = tr("mod_guide_title", l);
+  $("lblModGuideDesc").textContent = tr("mod_guide_steps", l);
+  $("btnModDownload").textContent = tr("mod_btn_download", l);
+  $("btnModCopy").textContent = tr("mod_btn_copy", l);
+  $("lblModFooter").textContent = tr("mod_footer", l);
   $("btnJoinRoom").textContent = tr("btn_join_room", l);
   $("btnBalanceCopy").textContent = tr("btn_balance_copy", l);
   $("btnClearBinds").textContent = tr("btn_clear_binds", l);
   $("toolPanelTitle").textContent = tr("tool_title", l);
+  $("btnOpenPinfo").textContent = tr("btn_open_pinfo", l);
+  $("btnClosePinfo").textContent = tr("btn_close_drawer", l);
+  updateDrawerHeaderTitle();
   $("lblGroupTitle").textContent = tr("group_title", l);
   $("btnCopyTeam").textContent = tr("btn_balance_copy", l);
   $("btnGroupDetail").textContent = tr("btn_detail", l);
@@ -210,9 +227,13 @@ function switchTab(tab) {
   });
 
   const isLive = tab === "live";
-  $("mainBody").classList.toggle("hidden", isLive);
+  const isMod = tab === "mod";
+  $("mainBody").classList.toggle("hidden", isLive || isMod);
   $("liveBody").classList.toggle("hidden", !isLive);
+  $("modBody").classList.toggle("hidden", !isMod);
   $("mobileSubTabs").classList.toggle("hidden", tab !== "lobbies");
+
+  if (isMod) return;
 
   if (isLive) {
     if (state.twLoadedVer !== state.version) {
@@ -423,6 +444,17 @@ function renderPlayerHeader() {
     .join("")}</tr>`;
 }
 
+function playersWithOverrides(players) {
+  return (players || []).map((p) => {
+    const pid = Number(p.profile_id || 0);
+    const ov = state.manualElos[pid];
+    if (ov && ov > 0) {
+      return { ...p, rating: ov, _manual_elo: true };
+    }
+    return p;
+  });
+}
+
 function renderSelectedRoom() {
   const room = getSelectedRoom();
   if (!room) {
@@ -435,7 +467,7 @@ function renderSelectedRoom() {
 
   $("roomDetailHdr").textContent = `${room.name || "(Room)"} | ${mapDisplay(room)} | ${sizeDisplay(room)} | ${speedDisplay(room)} | ${matchTypeLabel(room.matchtype)} | ${room.cur}/${room.max}`;
 
-  const players = room.players || [];
+  const players = playersWithOverrides(room.players || []);
   const allySet = new Set();
   const enemySet = new Set();
   for (const [a, b, k] of state.bindings) {
@@ -450,18 +482,24 @@ function renderSelectedRoom() {
   if (state.pendingAlly) allySet.add(state.pendingAlly);
   if (state.pendingEnemy) enemySet.add(state.pendingEnemy);
 
+  const editTip = escapeHtml(tr("edit_elo_tip", state.lang));
+  const lowTip = escapeHtml(tr("low_games_warn", state.lang));
+
   $("playerBody").innerHTML = players
     .map((p, idx) => {
       const pid = Number(p.profile_id || 0);
       const total = (p.wins || 0) + (p.losses || 0);
       const wr = total > 0 ? Math.round((p.wins / total) * 100) : null;
       const wrCls = wr == null ? "" : wr >= 55 ? "wr-hi" : wr < 45 ? "wr-lo" : "";
+      const isManual = Boolean(p._manual_elo);
+      const lowGames = !isManual && p.rating && total > 0 && total < 10;
+      const ratingDisp = p.rating ? `${p.rating}${isManual ? "*" : ""}` : "-";
       return `<tr data-pid="${pid}">
         <td class="num">${idx + 1}</td>
         <td><strong>${escapeHtml(p.alias)}</strong></td>
         <td class="num"><input type="checkbox" class="bind-chk bind-ally" data-bind="ally" data-pid="${pid}" ${allySet.has(pid) ? "checked" : ""} /></td>
         <td class="num"><input type="checkbox" class="bind-chk bind-enemy" data-bind="enemy" data-pid="${pid}" ${enemySet.has(pid) ? "checked" : ""} /></td>
-        <td class="elo-cell">${p.rating || "-"}</td>
+        <td class="elo-cell ${isManual ? "elo-manual" : ""}">${ratingDisp}${lowGames ? `<span class="low-games-badge" title="${lowTip}">⚠</span>` : ""}<button type="button" class="elo-edit-btn" data-edit-elo="${pid}" data-alias="${escapeHtml(p.alias)}" title="${editTip}">✎</button></td>
         <td class="num">${total > 0 ? `${p.wins}/${p.losses}` : "-"}</td>
         <td class="num ${wrCls}">${wr != null ? `${wr}%` : "-"}</td>
         <td>${escapeHtml(civLabel(p.civ_id, room.version))}</td>
@@ -523,7 +561,7 @@ function updateBindHint() {
 // ---------------- Smart Team Grouping Rendering ----------------
 
 function updateGroupingView(players) {
-  state.groupOptions = solveGroupsOptions(players, state.bindings, 3);
+  state.groupOptions = solveGroupsOptions(players, state.bindings, 3, state.groupMode);
   if (state.selectedGroupOpt >= state.groupOptions.length) state.selectedGroupOpt = 0;
   renderSelectedGroupOption();
   if (!$("detailModal").classList.contains("hidden")) renderDetailModal();
@@ -673,14 +711,22 @@ function renderDetailModal() {
       <div style="font-size:12.5px;color:var(--fg-muted);font-weight:700;margin-bottom:6px">${escapeHtml(tr("group_total_elo", l, { elo: sum }))}</div>
       ${members
         .map(
-          ({ tier, player }) => `
+          ({ tier, player, eff }) => {
+            const g = (player.wins || 0) + (player.losses || 0);
+            const low = !player._manual_elo && g > 0 && g < 10;
+            const eloTxt =
+              opt.mode === "skill" && eff && eff !== Number(player.rating)
+                ? `ELO: ${player.rating} → ${eff}`
+                : `ELO: ${player.rating}${player._manual_elo ? "*" : ""}`;
+            return `
         <div class="detail-player-row">
           <div>
             <span class="tier-pill tier-${Math.min(4, tier)}">Top ${tier}</span>
-            <strong>${escapeHtml(player.alias)}</strong>
+            <strong>${escapeHtml(player.alias)}</strong>${low ? `<span class="low-games-badge" title="${escapeHtml(tr("low_games_warn", l))}">⚠</span>` : ""}
           </div>
-          <span class="go-elo">ELO: ${player.rating}</span>
-        </div>`
+          <span class="go-elo">${eloTxt}</span>
+        </div>`;
+          }
         )
         .join("")}
     </div>`;
@@ -776,9 +822,35 @@ function formatPlayerCard(p) {
   return lines.join("\n");
 }
 
+function updateDrawerHeaderTitle() {
+  const alias = String(state.selectedPlayerObj?.alias || "").trim();
+  $("lblDrawerTitle").textContent = alias ? `👤 ${alias}` : `👤 ${tr("pinfo_drawer_title", state.lang)}`;
+}
+
+function openPinfoDrawer() {
+  updateDrawerHeaderTitle();
+  const drawer = $("pinfoDrawer");
+  drawer.classList.add("open");
+  drawer.setAttribute("aria-hidden", "false");
+  document.body.classList.add("pinfo-drawer-open");
+}
+
+function closePinfoDrawer() {
+  const drawer = $("pinfoDrawer");
+  drawer.classList.remove("open");
+  drawer.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("pinfo-drawer-open");
+}
+
+function togglePinfoDrawer() {
+  if ($("pinfoDrawer").classList.contains("open")) closePinfoDrawer();
+  else openPinfoDrawer();
+}
+
 async function selectPlayerForInfo(playerObj) {
   state.selectedPlayerObj = { ...playerObj };
   $("pinfoOutput").textContent = formatPlayerCard(state.selectedPlayerObj);
+  openPinfoDrawer();
   const pid = Number(playerObj.profile_id || 0);
   if (pid <= 0) return;
   try {
@@ -792,6 +864,7 @@ async function selectPlayerForInfo(playerObj) {
       }
       state.selectedPlayerObj.recent_matches = data.recent || [];
       $("pinfoOutput").textContent = formatPlayerCard(state.selectedPlayerObj);
+      updateDrawerHeaderTitle();
     }
   } catch {
     // Ignore detail lookup error
@@ -801,6 +874,7 @@ async function selectPlayerForInfo(playerObj) {
 async function searchPlayer() {
   const q = $("inpPsearch").value.trim();
   if (!q) return;
+  openPinfoDrawer();
   $("pinfoOutput").textContent = tr("pinfo_loading", state.lang);
   try {
     const res = await fetch(`/api/player?ver=${encodeURIComponent(state.version)}&q=${encodeURIComponent(q)}`);
@@ -811,6 +885,7 @@ async function searchPlayer() {
       return;
     }
     state.selectedPlayerObj = results[0];
+    updateDrawerHeaderTitle();
     $("pinfoOutput").textContent = results.slice(0, 6).map(formatPlayerCard).join("\n" + "-".repeat(30) + "\n");
   } catch (err) {
     $("pinfoOutput").textContent = tr("status_error", state.lang, { err: err.message });
@@ -1053,32 +1128,37 @@ function initResizers() {
     window.addEventListener("pointerup", onUp);
   });
 
-  function bindVert(resId, topPane, nextPane) {
-    const res = $(resId);
-    res.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      const startY = e.clientY;
-      const topH = topPane.getBoundingClientRect().height;
-      const nextH = nextPane.getBoundingClientRect().height;
-      const total = topH + nextH;
-      const onMove = (ev) => {
-        const dy = ev.clientY - startY;
-        const newTop = Math.max(68, Math.min(total - 80, topH + dy));
-        topPane.style.flex = `0 0 ${newTop}px`;
-        if (nextPane.id !== "paneChat") {
-          nextPane.style.flex = `0 0 ${total - newTop}px`;
-        }
-      };
-      const onUp = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-      };
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-    });
+  const res1 = $("vResizer1");
+  const paneGroup = $("paneGroup");
+  const paneChat = $("paneChat");
+  const savedSplit = Number(localStorage.getItem("aoede_right_split") || 0);
+  if (savedSplit >= 25 && savedSplit <= 75) {
+    paneGroup.style.flex = `0 0 ${savedSplit}%`;
   }
-  bindVert("vResizer1", $("paneGroup"), $("panePinfo"));
-  bindVert("vResizer2", $("panePinfo"), $("paneChat"));
+  res1.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    const startY = e.clientY;
+    const topH = paneGroup.getBoundingClientRect().height;
+    const botH = paneChat.getBoundingClientRect().height;
+    const total = topH + botH;
+    const onMove = (ev) => {
+      const dy = ev.clientY - startY;
+      const newTop = Math.max(150, Math.min(total - 130, topH + dy));
+      paneGroup.style.flex = `0 0 ${newTop}px`;
+    };
+    const onUp = () => {
+      const curTop = paneGroup.getBoundingClientRect().height;
+      const curTotal = curTop + paneChat.getBoundingClientRect().height;
+      if (curTotal > 200) {
+        const pct = Math.round((curTop / curTotal) * 100);
+        localStorage.setItem("aoede_right_split", String(pct));
+      }
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  });
 }
 
 // ---------------- Release Info for "Tải Bản Offline (.exe)" ----------------
@@ -1116,8 +1196,9 @@ function init() {
   $("btnRefresh").onclick = () => {
     if (state.activeTab === "lobbies") fetchLobbies();
     else if (state.activeTab === "live") fetchTwitch(false);
-    else fetchLeaderboard(state.activeTab);
+    else if (state.activeTab === "team" || state.activeTab === "solo") fetchLeaderboard(state.activeTab);
   };
+  $("btnModCopy").onclick = (e) => copyText(MOD_DRIVE_URL, e.currentTarget);
   $("selVersion").onchange = (e) => {
     state.version = e.target.value;
     localStorage.setItem("aoede_ver", state.version);
@@ -1134,7 +1215,7 @@ function init() {
   };
   $("selLang").onchange = (e) => {
     state.lang = e.target.value;
-    localStorage.setItem("aoede_lang", state.lang);
+    localStorage.setItem("aoede_lang_v2", state.lang);
     applyLanguage();
   };
   $("inpSearch").oninput = applyLobbyFilter;
@@ -1152,6 +1233,12 @@ function init() {
     if (e.key === "F5" && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       $("btnRefresh").click();
+    } else if (e.key === "Escape") {
+      if (!$("detailModal").classList.contains("hidden")) {
+        $("detailModal").classList.add("hidden");
+      } else {
+        closePinfoDrawer();
+      }
     }
   });
 
@@ -1204,6 +1291,26 @@ function init() {
     toggleBinding(Number(chk.dataset.pid), chk.dataset.bind, chk.checked);
   });
   $("playerBody").addEventListener("click", (e) => {
+    const editBtn = e.target.closest("button[data-edit-elo]");
+    if (editBtn) {
+      e.stopPropagation();
+      const pid = Number(editBtn.dataset.editElo);
+      const alias = editBtn.dataset.alias || `#${pid}`;
+      const cur = state.manualElos[pid] || "";
+      const ans = window.prompt(tr("edit_elo_prompt", state.lang, { name: alias }), String(cur));
+      if (ans === null) return;
+      const trimmed = ans.trim();
+      if (!trimmed) {
+        delete state.manualElos[pid];
+      } else {
+        const val = Math.round(Number(trimmed));
+        if (Number.isFinite(val) && val >= 400 && val <= 3500) {
+          state.manualElos[pid] = val;
+        }
+      }
+      renderSelectedRoom();
+      return;
+    }
     if (e.target.closest("input")) return;
     const trEl = e.target.closest("tr[data-pid]");
     if (!trEl) return;
@@ -1211,6 +1318,17 @@ function init() {
     const room = getSelectedRoom();
     const p = (room?.players || []).find((x) => Number(x.profile_id) === pid);
     if (p) selectPlayerForInfo(p);
+  });
+
+  // Group mode toggle (ELO vs Skill+WR)
+  document.querySelectorAll("#groupModeToggle .mode-pill").forEach((btn) => {
+    btn.onclick = () => {
+      state.groupMode = btn.dataset.gmode === "skill" ? "skill" : "elo";
+      document.querySelectorAll("#groupModeToggle .mode-pill").forEach((b) => {
+        b.classList.toggle("active", b.dataset.gmode === state.groupMode);
+      });
+      renderSelectedRoom();
+    };
   });
 
   // Action buttons
@@ -1250,7 +1368,14 @@ function init() {
     if (e.target === $("detailModal")) $("detailModal").classList.add("hidden");
   };
 
-  // Player search & copy
+  // Slide-in Player Info drawer & search/copy
+  $("btnOpenPinfo").onclick = togglePinfoDrawer;
+  $("btnClosePinfo").onclick = closePinfoDrawer;
+  $("rightPanel").addEventListener("click", (e) => {
+    if (e.target === $("rightPanel") && document.body.classList.contains("pinfo-drawer-open")) {
+      closePinfoDrawer();
+    }
+  });
   $("btnFindPlayer").onclick = searchPlayer;
   $("inpPsearch").onkeydown = (e) => {
     if (e.key === "Enter") searchPlayer();
