@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AoE DE Lobby Browser</title>
+  <meta name="description" content="Live Age of Empires DE Lobby Browser, Smart Team Balancer (Top 1-4 Pairs & Carry+Lowest Offset), Team/Solo Rank Leaderboards, Live Twitch Streams, and Lobby Chat." />
+  <meta name="theme-color" content="#59371e" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L56 14v18c0 15-10 25-24 28C18 57 8 47 8 32V14z' fill='%2359371e' stroke='%23e0b15c' stroke-width='4'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Segoe UI,Arial' font-weight='bold' font-size='24' fill='%23ffd166'%3EAoE%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="aoe-shell">
+    <!-- Top Ornate Title Plaque -->
+    <header class="aoe-banner-wrap">
+      <div class="aoe-banner">
+        <span class="banner-rivet left"></span>
+        <h1 id="bannerTitle">AoE DE Lobby Browser</h1>
+        <span class="banner-rivet right"></span>
+      </div>
+    </header>
+
+    <div class="aoe-stage">
+      <!-- Row 1: Refresh + Filter Toolbar -->
+      <section class="toolbar-row">
+        <button id="btnRefresh" class="aoe-btn aoe-btn-primary" type="button">Refresh Games</button>
+
+        <div class="filter-bar">
+          <div class="filter-group">
+            <label for="selVersion" id="lblVersion">Game:</label>
+            <select id="selVersion" class="aoe-select">
+              <option value="age1">AoE I: DE</option>
+              <option value="age2">AoE II: DE</option>
+              <option value="age3">AoE III: DE</option>
+              <option value="age4">AoE IV</option>
+            </select>
+          </div>
+
+          <div class="filter-group filter-search">
+            <label for="inpSearch" id="lblSearch">Search:</label>
+            <input id="inpSearch" class="aoe-input" type="search" placeholder="Room, map, host, or player..." />
+          </div>
+
+          <div class="filter-group">
+            <select id="selType" class="aoe-select"></select>
+          </div>
+
+          <label class="aoe-check">
+            <input id="chkOpen" type="checkbox" />
+            <span id="lblOnlyOpen">Open slots</span>
+          </label>
+
+          <div class="filter-group filter-auto hide-xs">
+            <label class="aoe-check">
+              <input id="chkAuto" type="checkbox" checked />
+              <span id="lblAuto">Auto</span>
+            </label>
+            <input id="inpInterval" class="aoe-input aoe-spin" type="number" min="5" max="120" step="5" value="10" />
+            <span id="lblSecUnit" class="sec-unit">s</span>
+          </div>
+
+          <div class="filter-group filter-lang">
+            <label for="selLang" id="lblLang">Lang:</label>
+            <select id="selLang" class="aoe-select">
+              <option value="en">English</option>
+              <option value="vi">Tiếng Việt</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Row 2: View Tabs + Online Users Badge + Download Offline App -->
+      <nav class="tab-bar" aria-label="Main Tabs">
+        <div class="tabs-left">
+          <button class="tab-btn active" data-tab="lobbies" id="tabLobbies" type="button">Lobby Browser</button>
+          <button class="tab-btn" data-tab="team" id="tabTeam" type="button">Team Rank</button>
+          <button class="tab-btn" data-tab="solo" id="tabSolo" type="button">Solo Rank</button>
+          <button class="tab-btn" data-tab="live" id="tabLive" type="button">● Live</button>
+          <button class="tab-btn" data-tab="mod" id="tabMod" type="button">MOD</button>
+        </div>
+
+        <div class="tabs-right">
+          <div class="online-pill" title="Total active users across Web & Offline App">
+            <span class="dot-green">●</span>
+            <span id="lblAppOnline">1 online</span>
+          </div>
+          <a id="btnDownloadOffline" class="download-pill" href="https://drive.google.com/drive/folders/1-4Conqmq9qznWusdgCvXZvBwrs4qn0vR" target="_blank" rel="noopener noreferrer">
+            ⬇ <span id="lblDownloadOff">Download Offline (.exe)</span>
+          </a>
+        </div>
+      </nav>
+
+      <!-- Mobile Sub-Tab Switcher (only shown on phones < 768px inside Lobbies tab) -->
+      <div id="mobileSubTabs" class="mobile-subtabs">
+        <button class="msub-btn active" data-msub="rooms" id="msubRooms" type="button">Rooms</button>
+        <button class="msub-btn" data-msub="team" id="msubTeam" type="button">Teams</button>
+        <button class="msub-btn" data-msub="chat" id="msubChat" type="button">Chat</button>
+      </div>
+
+      <!-- Main Body: Standard (Lobbies / Team Rank / Solo Rank) -->
+      <main id="mainBody" class="main-body">
+        <!-- Left Column -->
+        <section id="leftCol" class="left-col">
+          <!-- View 1: Lobbies + Player Roster -->
+          <div id="lobbiesView" class="lobbies-view">
+            <div class="panel-box lobby-panel">
+              <div class="table-scroll">
+                <table class="aoe-table" id="lobbyTable">
+                  <thead id="lobbyHead"></thead>
+                  <tbody id="lobbyBody"></tbody>
+                </table>
+              </div>
+              <div id="lobbyCards" class="mobile-cards"></div>
+            </div>
+
+            <div class="panel-box player-panel">
+              <div class="panel-hdr" id="roomDetailHdr">Select a room to view players</div>
+              <div class="gold-divider"></div>
+              <div class="table-scroll">
+                <table class="aoe-table player-table" id="playerTable">
+                  <thead id="playerHead"></thead>
+                  <tbody id="playerBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- View 2: Leaderboard (Team Rank / Solo Rank) -->
+          <div id="leaderboardView" class="panel-box lb-view hidden">
+            <div class="lb-hdr">
+              <div class="lb-title" id="lbTitle">Leaderboard</div>
+              <div class="lb-controls">
+                <input id="inpLbSearch" class="aoe-input lb-search" type="search" placeholder="Filter player / country..." />
+                <label class="aoe-check">
+                  <input id="chkLbVn" type="checkbox" />
+                  <span id="lblLbVn">Vietnam Only (VN)</span>
+                </label>
+              </div>
+            </div>
+            <div class="gold-divider"></div>
+            <div class="table-scroll">
+              <table class="aoe-table lb-table">
+                <thead id="lbHead"></thead>
+                <tbody id="lbBody"></tbody>
+              </table>
+            </div>
+            <div class="lb-pager">
+              <button id="btnLbPrev" class="aoe-btn aoe-btn-sm" type="button">◀ Prev</button>
+              <span id="lblLbPage" class="lb-page-info">-</span>
+              <button id="btnLbNext" class="aoe-btn aoe-btn-sm" type="button">Next ▶</button>
+            </div>
+          </div>
+
+          <!-- Bottom Action Bar -->
+          <div class="bottom-actions">
+            <button id="btnJoinRoom" class="aoe-btn" type="button">Join Room Now</button>
+            <button id="btnBalanceCopy" class="aoe-btn" type="button" disabled>Balance Teams</button>
+            <button id="btnClearBinds" class="aoe-btn" type="button">Clear Bindings</button>
+          </div>
+        </section>
+
+        <!-- Horizontal Drag Handle (Desktop) -->
+        <div id="hResizer" class="h-resizer" title="Drag left/right to resize panel width"></div>
+
+        <!-- Right Tool Panel: Team Split + Shared Community Chat + Slide-In Player Info Drawer -->
+        <aside id="rightPanel" class="panel-box right-panel">
+          <div class="panel-hdr right-panel-hdr">
+            <span id="toolPanelTitle">Tools &amp; Team Balancer</span>
+            <button id="btnOpenPinfo" class="hdr-mini-btn" type="button">🔍 Lookup</button>
+          </div>
+          <div class="gold-divider"></div>
+
+          <div class="right-body-wrap">
+            <div id="rightStack" class="right-stack">
+              <!-- Section 1: Smart Team Balancer -->
+              <section id="paneGroup" class="right-pane pane-group">
+                <div class="sec-hdr">
+                  <div class="sec-title-wrap">
+                    <span class="sec-title" id="lblGroupTitle">Team Split (Top 1–4)</span>
+                    <div class="mode-switch" id="groupModeToggle">
+                      <button class="mode-pill active" data-gmode="elo" type="button">ELO</button>
+                      <button class="mode-pill" data-gmode="skill" type="button">Skill+WR</button>
+                    </div>
+                  </div>
+                  <span class="sec-fair" id="lblFairness"></span>
+                </div>
+
+                <div class="opt-pills" id="optPills">
+                  <button class="opt-pill active" data-opt="0" type="button">Option 1</button>
+                  <button class="opt-pill" data-opt="1" type="button">Option 2</button>
+                  <button class="opt-pill" data-opt="2" type="button">Option 3</button>
+                </div>
+
+                <div class="fairness-track">
+                  <div id="fairnessFill" class="fairness-fill" style="width: 0%"></div>
+                </div>
+
+                <div id="groupOutput" class="group-output"></div>
+
+                <div class="group-actions">
+                  <button id="btnCopyTeam" class="aoe-btn aoe-btn-sm" type="button" disabled>Balance Teams</button>
+                </div>
+
+                <div id="lblBindHint" class="bind-hint">No bindings</div>
+                <div id="lblGroupHint" class="f2-callout"></div>
+              </section>
+
+              <div id="vResizer1" class="v-resizer" title="Drag up/down to resize"></div>
+
+              <!-- Section 2: Twitch-Style Shared No-Login Community Chat -->
+              <section id="paneChat" class="right-pane pane-chat">
+                <div class="sec-hdr">
+                  <span class="sec-title" id="lblChatTitle">Lobby Chat (Web + App .exe)</span>
+                  <span class="chat-status" id="lblChatStatus">○ Connecting...</span>
+                </div>
+
+                <div class="chat-name-row">
+                  <button id="btnChatColor" class="chat-color-dot" type="button" title="Click to change username color">●</button>
+                  <label for="inpChatName" id="lblChatName" class="chat-name-lbl">In-game:</label>
+                  <input id="inpChatName" class="aoe-input chat-name-inp" type="text" maxlength="28" placeholder="Enter in-game name..." />
+                </div>
+
+                <div id="chatFeed" class="chat-feed"></div>
+
+                <form id="chatForm" class="chat-msg-row">
+                  <input id="inpChatMsg" class="aoe-input chat-msg-inp" type="text" maxlength="300" autocomplete="off" placeholder="Send a message..." />
+                  <button id="btnChatSend" class="aoe-btn aoe-btn-sm" type="submit">Send</button>
+                </form>
+              </section>
+            </div>
+
+            <!-- Slide-In Player Info Drawer (slides from right edge, covers exact Team Split + Chat area) -->
+            <div id="pinfoDrawer" class="pinfo-drawer" aria-hidden="true">
+              <div class="pinfo-drawer-hdr">
+                <span id="lblDrawerTitle" class="pinfo-drawer-title">👤 Player Info</span>
+                <button id="btnClosePinfo" class="drawer-close-btn" type="button">✕ Close</button>
+              </div>
+              <div class="gold-divider"></div>
+              <div class="pinfo-drawer-body">
+                <div class="pinfo-bar">
+                  <span class="sec-title" id="lblPinfoTitle">Player:</span>
+                  <input id="inpPsearch" class="aoe-input pinfo-input" type="search" placeholder="Name or Profile ID..." />
+                  <button id="btnFindPlayer" class="aoe-btn aoe-btn-xs" type="button">Find</button>
+                  <button id="btnCopyPinfo" class="aoe-btn aoe-btn-xs" type="button">Copy</button>
+                </div>
+                <pre id="pinfoOutput" class="pinfo-output"></pre>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      <!-- Live Twitch Full-Width Body -->
+      <section id="liveBody" class="live-body hidden">
+        <div class="panel-box live-player-col">
+          <div class="live-hdr">
+            <div class="live-title" id="lblTwTitle">● Watch Live Twitch</div>
+            <div class="live-hdr-btns">
+              <button id="btnTwStop" class="aoe-btn aoe-btn-xs" type="button">Stop</button>
+              <a id="btnTwBrowser" class="aoe-btn aoe-btn-xs" href="https://www.twitch.tv/directory/category/age-of-empires" target="_blank" rel="noopener noreferrer">Open on Twitch</a>
+            </div>
+          </div>
+          <div class="gold-divider"></div>
+          <div id="twitchPlayerWrap" class="twitch-player-wrap">
+            <div class="twitch-placeholder" id="twitchPlaceholder">
+              <div class="tw-ph-title">● AoE DE Live Twitch</div>
+              <div class="tw-ph-sub" id="lblTwHint">Tap any channel to watch live right here.</div>
+            </div>
+          </div>
+          <div class="live-foot" id="lblTwNowDesc"></div>
+        </div>
+
+        <aside class="panel-box live-list-col">
+          <div class="panel-hdr" id="lblTwListTitle">Live Channels</div>
+          <div class="gold-divider"></div>
+          <div class="live-search-row">
+            <input id="inpTwSearch" class="aoe-input" type="search" placeholder="Search channel..." />
+            <button id="btnTwRefresh" class="aoe-btn aoe-btn-xs" type="button">Refresh</button>
+          </div>
+          <div id="twitchChannelList" class="twitch-channel-list"></div>
+          <div class="live-list-foot">
+            <a id="btnTwDir" class="aoe-btn aoe-btn-sm" href="https://www.twitch.tv/directory/category/age-of-empires" target="_blank" rel="noopener noreferrer">Open Twitch Directory</a>
+          </div>
+        </aside>
+      </section>
+
+      <!-- MOD Pack & Install Guide Body -->
+      <section id="modBody" class="panel-box mod-body hidden">
+        <div class="panel-hdr mod-main-hdr" id="lblModHeader">AoE I: DE Essential Visual Mods — Small Trees · Terrain Grid · Golden Berries</div>
+        <div class="gold-divider"></div>
+        <div class="mod-cards">
+          <article class="mod-card">
+            <span class="mod-badge mod-badge-green" id="lblModFeatBadge">ESSENTIAL VISUAL MOD PACK</span>
+            <h2 class="mod-card-title" id="lblModFeatTitle">Included Mods Overview</h2>
+            <div class="gold-divider"></div>
+            <div class="mod-card-desc" id="lblModFeatDesc"></div>
+          </article>
+
+          <article class="mod-card">
+            <span class="mod-badge mod-badge-blue" id="lblModGuideBadge">QUICK INSTALL GUIDE · STEAM &amp; XBOX</span>
+            <h2 class="mod-card-title" id="lblModGuideTitle">Download &amp; Install into SPL Folder</h2>
+            <div class="gold-divider"></div>
+            <div class="mod-card-desc" id="lblModGuideDesc"></div>
+            <a class="mod-link-box" href="https://drive.google.com/drive/folders/1oKuKQcI2vCXR3SMbV6G_A6kDlXV-su30" target="_blank" rel="noopener noreferrer">
+              https://drive.google.com/drive/folders/1oKuKQcI2vCXR3SMbV6G_A6kDlXV-su30
+            </a>
+            <div class="mod-actions">
+              <a id="btnModDownload" class="aoe-btn" href="https://drive.google.com/drive/folders/1oKuKQcI2vCXR3SMbV6G_A6kDlXV-su30" target="_blank" rel="noopener noreferrer">Download MOD Pack (Drive)</a>
+              <button id="btnModCopy" class="aoe-btn" type="button">Copy Link</button>
+            </div>
+          </article>
+        </div>
+        <div class="mod-footer" id="lblModFooter">Fully compatible with both Xbox (Microsoft Store) and Steam — GLHF!</div>
+      </section>
+    </div>
+
+    <!-- Bottom Status Strip -->
+    <footer class="status-strip">
+      <span id="lblStatus" class="status-left">Loading live lobbies...</span>
+      <span id="lblRoomCount" class="status-mid"></span>
+      <span class="status-right"><strong>HungCuongKT</strong> · AoE DE Web v1.7.5</span>
+    </footer>
+  </div>
+
+  <!-- Team Split Detail Modal -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <span id="detailTitle">Smart Team Split — 3 Options</span>
+        <button id="btnCloseDetail" class="modal-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="gold-divider"></div>
+      <div id="detailContent" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
