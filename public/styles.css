@@ -966,7 +966,7 @@ html, body {
 
 .group-actions {
   display: grid;
-  grid-template-columns: 3fr 2fr;
+  grid-template-columns: 1fr;
   gap: 6px;
   flex-shrink: 0;
 }
@@ -1599,6 +1599,20 @@ html, body {
   color: var(--gold-selected);
   font-weight: 800;
   padding: 6px 10px;
+}
+
+.detail-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.detail-copy-main {
+  min-width: 220px;
+  padding: 8px 22px;
+  font-size: 13.5px;
 }
 
 /* Toast */

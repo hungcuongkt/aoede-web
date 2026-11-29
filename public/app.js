@@ -153,7 +153,6 @@ function applyLanguage() {
   updateDrawerHeaderTitle();
   $("lblGroupTitle").textContent = tr("group_title", l);
   $("btnCopyTeam").textContent = tr("btn_balance_copy", l);
-  $("btnGroupDetail").textContent = tr("btn_detail", l);
   $("lblGroupHint").textContent = tr("group_web_hint", l);
   $("lblPinfoTitle").textContent = tr("pinfo_title", l);
   $("inpPsearch").placeholder = tr("pinfo_placeholder", l);
@@ -582,7 +581,6 @@ function renderSelectedGroupOption() {
     $("fairnessFill").style.width = "0%";
     $("btnBalanceCopy").disabled = true;
     $("btnCopyTeam").disabled = true;
-    $("btnGroupDetail").disabled = true;
 
     const room = getSelectedRoom();
     const players = room?.players || [];
@@ -604,7 +602,6 @@ function renderSelectedGroupOption() {
   $("fairnessFill").style.background = opt.fairness >= 95 ? "#22c55e" : opt.fairness >= 85 ? "#eab308" : "#f97316";
   $("btnBalanceCopy").disabled = false;
   $("btnCopyTeam").disabled = false;
-  $("btnGroupDetail").disabled = false;
 
   const diffCls = opt.diff <= 60 ? "go-diff-good" : opt.diff <= 150 ? "go-diff-mid" : "go-diff-hi";
   const carryBadge =
@@ -768,10 +765,15 @@ function renderDetailModal() {
       <div class="detail-vs-badge">VS</div>
       ${renderCard(tr("group_team_b", l), opt.team2_sum, opt.team2_players, weaker === 2, "go-t2")}
     </div>
+    <div class="detail-footer">
+      <button class="aoe-btn detail-copy-main" id="btnDetCopyMain" type="button">${escapeHtml(tr("btn_copy", l))} — ${escapeHtml(opt.pattern_compact)}</button>
+      <div class="f2-callout" style="width:100%">${escapeHtml(tr("group_web_hint", l))}</div>
+    </div>
   `;
 
   $("btnDetCopy1").onclick = (e) => copyText(opt.chat_text, e.currentTarget);
   $("btnDetCopy2").onclick = (e) => copyText(vsPayload, e.currentTarget);
+  $("btnDetCopyMain").onclick = (e) => copyText(opt.chat_text, e.currentTarget, "btn_copied_team");
   document.querySelectorAll("[data-det-opt]").forEach((btn) => {
     btn.onclick = () => {
       state.selectedGroupOpt = Number(btn.dataset.detOpt);
@@ -1336,11 +1338,14 @@ function init() {
     const r = getSelectedRoom();
     if (r?.join_url) window.location.href = r.join_url;
   };
-  const doCopyTeam = (e) => {
+  const openBalanceModalAndCopy = (e) => {
+    if (!state.groupOptions.length) return;
     if (state.lastGroupText) copyText(state.lastGroupText, e.currentTarget, "btn_copied_team");
+    renderDetailModal();
+    $("detailModal").classList.remove("hidden");
   };
-  $("btnBalanceCopy").onclick = doCopyTeam;
-  $("btnCopyTeam").onclick = doCopyTeam;
+  $("btnBalanceCopy").onclick = openBalanceModalAndCopy;
+  $("btnCopyTeam").onclick = openBalanceModalAndCopy;
   $("btnClearBinds").onclick = () => {
     state.bindings = [];
     state.pendingAlly = null;
@@ -1358,11 +1363,6 @@ function init() {
       }
     };
   });
-  $("btnGroupDetail").onclick = () => {
-    if (!state.groupOptions.length) return;
-    renderDetailModal();
-    $("detailModal").classList.remove("hidden");
-  };
   $("btnCloseDetail").onclick = () => $("detailModal").classList.add("hidden");
   $("detailModal").onclick = (e) => {
     if (e.target === $("detailModal")) $("detailModal").classList.add("hidden");

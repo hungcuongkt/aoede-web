@@ -83,8 +83,8 @@ export const STRINGS = {
     "No valid split satisfies all Ally / Enemy bindings.",
   ],
   group_web_hint: [
-    "Bấm 'Chia Team' để copy nhanh → vào game nhấn Ctrl+V dán vào chat! (Muốn ấn F2 tự điền hãy tải bản Offline .exe)",
-    "Click 'Balance Teams' to copy → press Ctrl+V in game chat! (Get the Offline .exe for F2 auto-type)",
+    "Vào khung chat của game ấn F2 để tự động điền cân bằng team. Lưu ý: tính năng tự động điền (Auto Hotkey) chỉ khả dụng ở bản Offline (.exe)",
+    "Open in-game chat and press F2 to auto-type the balanced teams. Note: F2 Auto Hotkey is only available in the Offline App (.exe)",
   ],
   bind_none: ["Chưa ghép cặp", "No bindings"],
   bind_need_one: [
