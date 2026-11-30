@@ -69,7 +69,7 @@
         </div>
       </section>
 
-      <!-- Row 2: View Tabs + Online Users Badge + Download Offline App -->
+      <!-- Row 2: View Tabs + Supporters Marquee + Online Users Badge + Download Offline App -->
       <nav class="tab-bar" aria-label="Main Tabs">
         <div class="tabs-left">
           <button class="tab-btn active" data-tab="lobbies" id="tabLobbies" type="button">Lobby Browser</button>
@@ -77,15 +77,20 @@
           <button class="tab-btn" data-tab="solo" id="tabSolo" type="button">Solo Rank</button>
           <button class="tab-btn" data-tab="live" id="tabLive" type="button">● Live</button>
           <button class="tab-btn" data-tab="mod" id="tabMod" type="button">MOD</button>
+          <button class="tab-btn tab-donate" data-tab="donate" id="tabDonate" type="button">❤ Donate</button>
+        </div>
+
+        <div id="donorMarquee" class="donor-marquee" title="Supporters — Click to open Donate">
+          <div id="donorMarqueeTrack" class="donor-marquee-track"></div>
         </div>
 
         <div class="tabs-right">
           <div class="online-pill" title="Total active users across Web & Offline App">
             <span class="dot-green">●</span>
-            <span id="lblAppOnline">1 online</span>
+            <span id="lblAppOnline">11 online</span>
           </div>
-          <a id="btnDownloadOffline" class="download-pill" href="https://drive.google.com/drive/folders/1-4Conqmq9qznWusdgCvXZvBwrs4qn0vR" target="_blank" rel="noopener noreferrer">
-            ⬇ <span id="lblDownloadOff">Download Offline (.exe)</span>
+          <a id="btnDownloadOffline" class="download-pill" href="https://github.com/hungcuongkt/aoede-web/releases" target="_blank" rel="noopener noreferrer">
+            ⬇ <span id="lblDownloadOff">Download App for PC</span>
           </a>
         </div>
       </nav>
@@ -301,16 +306,55 @@
             <h2 class="mod-card-title" id="lblModGuideTitle">Download &amp; Install into SPL Folder</h2>
             <div class="gold-divider"></div>
             <div class="mod-card-desc" id="lblModGuideDesc"></div>
-            <a class="mod-link-box" href="https://drive.google.com/drive/folders/1oKuKQcI2vCXR3SMbV6G_A6kDlXV-su30" target="_blank" rel="noopener noreferrer">
-              https://drive.google.com/drive/folders/1oKuKQcI2vCXR3SMbV6G_A6kDlXV-su30
+            <a class="mod-link-box" href="https://github.com/hungcuongkt/aoede-web/releases/tag/mod-pack" target="_blank" rel="noopener noreferrer">
+              https://github.com/hungcuongkt/aoede-web/releases/tag/mod-pack
             </a>
             <div class="mod-actions">
-              <a id="btnModDownload" class="aoe-btn" href="https://drive.google.com/drive/folders/1oKuKQcI2vCXR3SMbV6G_A6kDlXV-su30" target="_blank" rel="noopener noreferrer">Download MOD Pack (Drive)</a>
+              <a id="btnModDownload" class="aoe-btn" href="https://github.com/hungcuongkt/aoede-web/releases/tag/mod-pack" target="_blank" rel="noopener noreferrer">Download MOD Pack (GitHub)</a>
               <button id="btnModCopy" class="aoe-btn" type="button">Copy Link</button>
             </div>
           </article>
         </div>
         <div class="mod-footer" id="lblModFooter">Fully compatible with both Xbox (Microsoft Store) and Steam — GLHF!</div>
+      </section>
+
+      <!-- Donate & Supporters Body -->
+      <section id="donateBody" class="panel-box donate-body hidden">
+        <div class="panel-hdr mod-main-hdr" id="lblDonateHeader">Support AoE DE Lobby Browser Development — HungCuongKT</div>
+        <div class="gold-divider"></div>
+        <div class="donate-cards">
+          <article class="mod-card donate-card-vn">
+            <span class="mod-badge mod-badge-green" id="lblDonateVnBadge">VIETNAM BANK TRANSFER · VIETQR</span>
+            <h2 class="mod-card-title" id="lblDonateVnTitle">Scan Techcombank VietQR</h2>
+            <div class="gold-divider"></div>
+            <div class="donate-qr-wrap">
+              <img class="donate-qr-img" src="/donate_qr.png" alt="Techcombank VietQR - TRAN HUNG CUONG - 1903 6111 9720 15" />
+            </div>
+            <div class="donate-bank-box">
+              <div class="donate-bank-row" id="lblDonateVnBank">Bank: Techcombank (VietQR / Napas 247)</div>
+              <div class="donate-bank-owner" id="lblDonateVnOwner">Account Name: TRAN HUNG CUONG</div>
+              <div class="donate-bank-stk" id="lblDonateVnStk">Account No.: 1903 6111 9720 15</div>
+            </div>
+            <button id="btnDonateCopyStk" class="aoe-btn" type="button">Copy Account No.</button>
+          </article>
+
+          <article class="mod-card donate-card-pp">
+            <span class="mod-badge mod-badge-blue" id="lblDonatePpBadge">INTERNATIONAL · PAYPAL</span>
+            <h2 class="mod-card-title" id="lblDonatePpTitle">Support via PayPal</h2>
+            <div class="gold-divider"></div>
+            <div class="mod-card-desc donate-pp-desc" id="lblDonatePpDesc"></div>
+            <a class="mod-link-box" href="https://paypal.me/hungcuongkt" target="_blank" rel="noopener noreferrer">
+              https://paypal.me/hungcuongkt
+            </a>
+            <div class="mod-actions">
+              <a id="btnDonateOpenPp" class="aoe-btn" href="https://paypal.me/hungcuongkt" target="_blank" rel="noopener noreferrer">Open PayPal (paypal.me/hungcuongkt)</a>
+              <button id="btnDonateCopyPp" class="aoe-btn" type="button">Copy Link</button>
+            </div>
+            <div class="donate-supporters-hdr" id="lblSupportersTitle">★ Supporters Wall</div>
+            <div id="donorList" class="donate-supporters-list"></div>
+          </article>
+        </div>
+        <div class="mod-footer donate-footer" id="lblDonateFooter">Every contribution helps maintain servers, build new features, and keep the AoE DE community thriving — Thank you! ❤</div>
       </section>
     </div>
 
@@ -318,7 +362,7 @@
     <footer class="status-strip">
       <span id="lblStatus" class="status-left">Loading live lobbies...</span>
       <span id="lblRoomCount" class="status-mid"></span>
-      <span class="status-right"><strong>HungCuongKT</strong> · AoE DE Web v1.7.6</span>
+      <span class="status-right"><strong>HungCuongKT</strong> · AoE DE Web v1.7.9</span>
     </footer>
   </div>
 

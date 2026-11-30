@@ -22,14 +22,17 @@ import {
   randomChatColor,
 } from "./chat.js";
 
-const DRIVE_FOLDER_URL = "https://drive.google.com/drive/folders/1-4Conqmq9qznWusdgCvXZvBwrs4qn0vR";
-const MOD_DRIVE_URL = "https://drive.google.com/drive/folders/1oKuKQcI2vCXR3SMbV6G_A6kDlXV-su30";
+const RELEASES_URL = "https://github.com/hungcuongkt/aoede-web/releases";
+const MOD_RELEASE_URL = "https://github.com/hungcuongkt/aoede-web/releases/tag/mod-pack";
+const DONATE_PAYPAL_URL = "https://paypal.me/hungcuongkt";
+const DONATE_BANK_ACCOUNT = "19036111972015";
 
 const state = {
   lang: localStorage.getItem("aoede_lang_v2") || "en",
   version: localStorage.getItem("aoede_ver") || "age1",
   activeTab: "lobbies",
   mobileSubTab: "rooms",
+  donors: [],
   lobbies: [],
   filteredLobbies: [],
   selectedRoomId: null,
@@ -133,6 +136,7 @@ function applyLanguage() {
   $("tabTeam").textContent = tr("tab_team", l);
   $("tabSolo").textContent = tr("tab_solo", l);
   $("tabMod").textContent = tr("tab_mod", l);
+  $("tabDonate").textContent = tr("tab_donate", l);
   updateTwitchTabLabel();
   $("lblModHeader").textContent = tr("mod_header", l);
   $("lblModFeatBadge").textContent = tr("mod_feat_badge", l);
@@ -144,6 +148,21 @@ function applyLanguage() {
   $("btnModDownload").textContent = tr("mod_btn_download", l);
   $("btnModCopy").textContent = tr("mod_btn_copy", l);
   $("lblModFooter").textContent = tr("mod_footer", l);
+  $("lblDonateHeader").textContent = tr("donate_header", l);
+  $("lblDonateVnBadge").textContent = tr("donate_vn_badge", l);
+  $("lblDonateVnTitle").textContent = tr("donate_vn_title", l);
+  $("lblDonateVnBank").textContent = tr("donate_vn_bank", l);
+  $("lblDonateVnOwner").textContent = tr("donate_vn_owner", l);
+  $("lblDonateVnStk").textContent = tr("donate_vn_stk", l);
+  $("btnDonateCopyStk").textContent = tr("donate_btn_copy_stk", l);
+  $("lblDonatePpBadge").textContent = tr("donate_pp_badge", l);
+  $("lblDonatePpTitle").textContent = tr("donate_pp_title", l);
+  $("lblDonatePpDesc").textContent = tr("donate_pp_desc", l);
+  $("btnDonateOpenPp").textContent = tr("donate_btn_open_pp", l);
+  $("btnDonateCopyPp").textContent = tr("donate_btn_copy_pp", l);
+  $("lblSupportersTitle").textContent = tr("donate_supporters_title", l);
+  $("lblDonateFooter").textContent = tr("donate_footer", l);
+  renderDonors();
   $("btnJoinRoom").textContent = tr("btn_join_room", l);
   $("btnBalanceCopy").textContent = tr("btn_balance_copy", l);
   $("btnClearBinds").textContent = tr("btn_clear_binds", l);
@@ -206,10 +225,11 @@ function applyLanguage() {
 
 function updateOnlineBadges() {
   const l = state.lang;
-  $("lblAppOnline").textContent = tr("app_online", l, { n: state.appOnlineCount });
+  const shownOnline = Math.max(1, Number(state.appOnlineCount || 1)) + 10;
+  $("lblAppOnline").textContent = tr("app_online", l, { n: shownOnline });
   const cs = $("lblChatStatus");
   if (state.chatOnline) {
-    cs.textContent = tr("chat_online", l, { n: state.appOnlineCount });
+    cs.textContent = tr("chat_online", l, { n: shownOnline });
     cs.classList.add("online");
   } else {
     cs.textContent = tr("chat_connecting", l);
@@ -227,12 +247,18 @@ function switchTab(tab) {
 
   const isLive = tab === "live";
   const isMod = tab === "mod";
-  $("mainBody").classList.toggle("hidden", isLive || isMod);
+  const isDonate = tab === "donate";
+  $("mainBody").classList.toggle("hidden", isLive || isMod || isDonate);
   $("liveBody").classList.toggle("hidden", !isLive);
   $("modBody").classList.toggle("hidden", !isMod);
+  $("donateBody").classList.toggle("hidden", !isDonate);
   $("mobileSubTabs").classList.toggle("hidden", tab !== "lobbies");
 
   if (isMod) return;
+  if (isDonate) {
+    fetchDonors();
+    return;
+  }
 
   if (isLive) {
     if (state.twLoadedVer !== state.version) {
@@ -1173,6 +1199,67 @@ function initResizers() {
   });
 }
 
+// ---------------- Supporters Marquee & Donors List ----------------
+
+function renderDonors() {
+  const l = state.lang;
+  const donors = state.donors || [];
+  let tickerTxt = tr("donate_marquee_empty", l);
+  if (donors.length) {
+    const items = donors.map((d) => (d.amount ? `❤ ${d.name} (${d.amount})` : `❤ ${d.name}`)).join("   •   ");
+    tickerTxt = `${tr("donate_marquee_prefix", l)}   ${items}   ★   ${tr("donate_marquee_cta", l)}`;
+  }
+  const seg = `<span class="donor-marquee-seg">${escapeHtml(tickerTxt)}</span>`;
+  const track = $("donorMarqueeTrack");
+  if (track) {
+    track.innerHTML = seg + seg;
+    const secs = Math.max(18, Math.min(60, Math.round(tickerTxt.length * 0.2)));
+    track.style.animationDuration = `${secs}s`;
+  }
+
+  const list = $("donorList");
+  if (list) {
+    if (!donors.length) {
+      list.innerHTML = `<div class="donor-empty">${escapeHtml(tr("donate_supporters_empty", l))}</div>`;
+    } else {
+      list.innerHTML = donors
+        .map(
+          (d) => `<div class="donor-item">
+            <span class="donor-item-name">❤ ${escapeHtml(d.name)}</span>
+            ${d.amount ? `<span class="donor-item-amt">— ${escapeHtml(d.amount)}</span>` : ""}
+            ${d.note ? `<span class="donor-item-note">(${escapeHtml(d.note)})</span>` : ""}
+          </div>`
+        )
+        .join("");
+    }
+  }
+}
+
+async function fetchDonors() {
+  try {
+    const res = await fetch(`/donors.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const raw = await res.json();
+    const arr = Array.isArray(raw) ? raw : Array.isArray(raw?.donors) ? raw.donors : [];
+    state.donors = arr
+      .map((it) => {
+        if (typeof it === "string" && it.trim()) return { name: it.trim(), amount: "", note: "" };
+        if (it && typeof it === "object" && String(it.name || "").trim()) {
+          return {
+            name: String(it.name || "").trim(),
+            amount: String(it.amount || "").trim(),
+            note: String(it.note || "").trim(),
+          };
+        }
+        return null;
+      })
+      .filter(Boolean);
+    renderDonors();
+  } catch {
+    // Keep current marquee text silently
+  }
+}
+
 // ---------------- Release Info for "Tải Bản Offline (.exe)" ----------------
 
 async function fetchLatestOfflineRelease() {
@@ -1180,13 +1267,16 @@ async function fetchLatestOfflineRelease() {
     const res = await fetch("/api/release");
     const data = await res.json();
     const link = $("btnDownloadOffline");
-    link.href = data.folder_url || DRIVE_FOLDER_URL;
+    link.href = data.release_url || data.releases_url || RELEASES_URL;
     if (data.latest_version) {
       state.latestOfflineVer = data.latest_version;
       $("lblDownloadOff").textContent = tr("btn_download_off_ver", state.lang, { ver: data.latest_version });
+      if (data.filename) {
+        link.title = `GitHub Release: ${data.filename}`;
+      }
     }
   } catch {
-    // Keep default Drive link
+    // Keep default GitHub Releases link
   }
 }
 
@@ -1210,7 +1300,10 @@ function init() {
     else if (state.activeTab === "live") fetchTwitch(false);
     else if (state.activeTab === "team" || state.activeTab === "solo") fetchLeaderboard(state.activeTab);
   };
-  $("btnModCopy").onclick = (e) => copyText(MOD_DRIVE_URL, e.currentTarget);
+  $("btnModCopy").onclick = (e) => copyText(MOD_RELEASE_URL, e.currentTarget);
+  $("btnDonateCopyStk").onclick = (e) => copyText(DONATE_BANK_ACCOUNT, e.currentTarget);
+  $("btnDonateCopyPp").onclick = (e) => copyText(DONATE_PAYPAL_URL, e.currentTarget);
+  $("donorMarquee").onclick = () => switchTab("donate");
   $("selVersion").onchange = (e) => {
     state.version = e.target.value;
     localStorage.setItem("aoede_ver", state.version);
@@ -1480,6 +1573,7 @@ function init() {
   // Initial data loads
   fetchLobbies();
   setTimeout(() => fetchTwitch(true), 700);
+  setTimeout(fetchDonors, 900);
   setTimeout(fetchLatestOfflineRelease, 1200);
 }
 
