@@ -1805,6 +1805,28 @@ html, body {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
 }
 
+/* Crisp Hover Tooltip for Player ID (ID: 18335811) */
+.id-tooltip {
+  position: fixed;
+  z-index: 300;
+  pointer-events: none;
+  background: #faf8f3;
+  color: #1f2937;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  padding: 5px 11px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  white-space: nowrap;
+}
+
+.player-name-cell {
+  cursor: pointer;
+}
+
 /* Custom Dark Gold Scrollbars */
 ::-webkit-scrollbar {
   width: 8px;

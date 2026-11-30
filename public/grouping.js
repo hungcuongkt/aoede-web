@@ -1,4 +1,8 @@
-// 1:1 port of smart dual-mode team balancer (Top 1-4 pairs + 1 Strong + 1 Weak vs 2 Mid/High)
+// 1:1 port of smart team balancer:
+// - 4v4 (8p): Exact rank rule Team 1 = {#1, #5, #6, #8} vs Team 2 = {#2, #3, #4, #7}
+// - 3v3 (6p): Team 1 = {#1, #4, #6} vs Team 2 = {#2, #3, #5}
+// - 2v2 (4p): Team 1 = {#1, #4} vs Team 2 = {#2, #3}
+// Team 1 ALWAYS holds the highest-ELO player (#1).
 
 function calcFairness(s1, s2) {
   const hi = Math.max(s1, s2, 1);
@@ -39,82 +43,6 @@ function cmpTuple(a, b) {
   return a.length - b.length;
 }
 
-function analyzeCarryMatch(players, ratings, sortedIdx, rankOf, team1Set) {
-  const n = players.length;
-  if (n < 4) return null;
-  const carry = sortedIdx[0];
-  const weakest = sortedIdx[n - 1];
-  const carryInT1 = team1Set.has(carry);
-  if (team1Set.has(weakest) !== carryInT1) return null;
-
-  const oppMembers = sortedIdx.filter((i) => team1Set.has(i) !== carryInT1);
-  if (oppMembers.length < 2) return null;
-
-  const carrySum = ratings[carry] + ratings[weakest];
-  let bestKey = null;
-  let bestInfo = null;
-
-  for (const [p, q] of combinations(oppMembers, 2)) {
-    const rem = sortedIdx.filter((i) => i !== carry && i !== weakest && i !== p && i !== q);
-    const remPairsIdx = [];
-    for (let t = 0; t < Math.floor(rem.length / 2); t++) {
-      remPairsIdx.push([rem[2 * t], rem[2 * t + 1]]);
-    }
-    let remViolations = 0;
-    let remGapSum = 0;
-    for (const [a, b] of remPairsIdx) {
-      if (team1Set.has(a) === team1Set.has(b)) remViolations++;
-      remGapSum += Math.abs(ratings[a] - ratings[b]);
-    }
-    const oppSum = ratings[p] + ratings[q];
-    const coreDiff = Math.abs(carrySum - oppSum);
-    const topProx = rankOf.get(p) + rankOf.get(q);
-
-    const key = [remViolations, coreDiff, remGapSum, topProx];
-    if (!bestKey || cmpTuple(key, bestKey) < 0) {
-      bestKey = key;
-      const remPairsDetail = remPairsIdx.map(([a, b], idxP) => {
-        const in1A = team1Set.has(a);
-        const in1B = team1Set.has(b);
-        if (in1A !== in1B) {
-          const pa = in1A ? players[a] : players[b];
-          const pb = in1A ? players[b] : players[a];
-          return {
-            pair_num: idxP + 1,
-            t1: pa,
-            t2: pb,
-            same_team: false,
-            pair_diff: Math.abs(Number(pa.rating) - Number(pb.rating)),
-          };
-        }
-        return {
-          pair_num: idxP + 1,
-          t1: players[a],
-          t2: players[b],
-          same_team: true,
-          team: in1A ? 1 : 2,
-          pair_diff: Math.abs(ratings[a] - ratings[b]),
-        };
-      });
-
-      bestInfo = {
-        carry: players[carry],
-        weakest: players[weakest],
-        carry_team: carryInT1 ? 1 : 2,
-        opp_pair: [players[p], players[q]],
-        carry_sum: carrySum,
-        opp_sum: oppSum,
-        core_diff: coreDiff,
-        rem_violations: remViolations,
-        rem_pairs: remPairsDetail,
-        opp_has_top23: oppMembers.includes(sortedIdx[1]) && oppMembers.includes(sortedIdx[2]),
-        carry_stacked_with_top2: team1Set.has(sortedIdx[1]) === carryInT1,
-      };
-    }
-  }
-  return bestInfo;
-}
-
 export function effectiveRating(player, mode = "elo") {
   const base = Number(player?.rating);
   if (!Number.isFinite(base) || base <= 0) return 0;
@@ -127,6 +55,23 @@ export function effectiveRating(player, mode = "elo") {
   const confidence = Math.min(1, games / 20);
   const mult = Math.max(0.9, Math.min(1.1, 1 + ((wr - 50) / 500) * confidence));
   return Math.max(1, Math.round(base * mult));
+}
+
+function rankRuleTeam1Set(sortedIdx) {
+  const n = sortedIdx.length;
+  if (n === 8) return new Set([sortedIdx[0], sortedIdx[4], sortedIdx[5], sortedIdx[7]]);
+  if (n === 6) return new Set([sortedIdx[0], sortedIdx[3], sortedIdx[5]]);
+  if (n === 4) return new Set([sortedIdx[0], sortedIdx[3]]);
+  if (n === 2) return new Set([sortedIdx[0]]);
+  return null;
+}
+
+function setsEqual(a, b) {
+  if (!a || !b || a.size !== b.size) return false;
+  for (const x of a) {
+    if (!b.has(x)) return false;
+  }
+  return true;
 }
 
 export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode = "elo") {
@@ -157,33 +102,24 @@ export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode 
     (a, b) => ratings[b] - ratings[a] || a - b
   );
   const rankOf = new Map();
-  sortedIdx.forEach((idx, pos) => rankOf.set(idx, pos));
+  sortedIdx.forEach((idx, pos) => rankOf.set(idx, pos + 1)); // 1-based rank (#1..#n)
+
+  const top1Idx = sortedIdx[0];
+  const low2Idx = n >= 4 ? sortedIdx[n - 2] : -1;
+  const low1Idx = sortedIdx[n - 1];
 
   const tierPairs = [];
-  const tierOfIdx = new Map();
   for (let t = 0; t < half; t++) {
-    const ia = sortedIdx[2 * t];
-    const ib = sortedIdx[2 * t + 1];
-    tierPairs.push([ia, ib]);
-    tierOfIdx.set(ia, t + 1);
-    tierOfIdx.set(ib, t + 1);
+    tierPairs.push([sortedIdx[2 * t], sortedIdx[2 * t + 1]]);
   }
 
-  const top1Gap = ratings[sortedIdx[0]] - ratings[sortedIdx[1]];
-  const otherGaps = [];
-  for (let t = 1; t < half; t++) {
-    otherGaps.push(ratings[sortedIdx[2 * t]] - ratings[sortedIdx[2 * t + 1]]);
-  }
-  const avgOtherGap = otherGaps.length
-    ? otherGaps.reduce((a, b) => a + b, 0) / otherGaps.length
-    : 0;
-
+  const idealT1 = rankRuleTeam1Set(sortedIdx);
   const hasBindings = constraints.length > 0;
-  const restPool = Array.from({ length: n - 1 }, (_, i) => i + 1);
+  const otherPool = Array.from({ length: n }, (_, i) => i).filter((i) => i !== top1Idx);
   const rawCandidates = [];
 
-  for (const rest of combinations(restPool, half - 1)) {
-    const team1Set = new Set([0, ...rest]);
+  for (const rest of combinations(otherPool, half - 1)) {
+    const team1Set = new Set([top1Idx, ...rest]);
 
     let valid = true;
     for (const [ia, ib, kind] of constraints) {
@@ -244,17 +180,27 @@ export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode 
       };
     });
 
-    const carryMatch = analyzeCarryMatch(players, ratings, sortedIdx, rankOf, team1Set);
+    const isExactRule = setsEqual(team1Set, idealT1);
+    const bottom2Split = n >= 4 && team1Set.has(low1Idx) !== team1Set.has(low2Idx);
+    const top1WithLowest = team1Set.has(low1Idx);
 
     const team1Players = players
-      .map((p, i) => ({ tier: tierOfIdx.get(i), player: p, eff: ratings[i], t: teams[i] }))
+      .map((p, i) => ({ tier: rankOf.get(i), player: p, eff: ratings[i], t: teams[i] }))
       .filter((x) => x.t === 1)
-      .sort((a, b) => b.eff - a.eff || a.tier - b.tier);
+      .sort((a, b) => a.tier - b.tier);
 
     const team2Players = players
-      .map((p, i) => ({ tier: tierOfIdx.get(i), player: p, eff: ratings[i], t: teams[i] }))
+      .map((p, i) => ({ tier: rankOf.get(i), player: p, eff: ratings[i], t: teams[i] }))
       .filter((x) => x.t === 2)
-      .sort((a, b) => b.eff - a.eff || a.tier - b.tier);
+      .sort((a, b) => a.tier - b.tier);
+
+    const rankRuleInfo = {
+      is_exact: isExactRule,
+      t1_ranks: team1Players.map((x) => x.tier),
+      t2_ranks: team2Players.map((x) => x.tier),
+      t1_members: team1Players.map((x) => ({ rank: x.tier, player: x.player })),
+      t2_members: team2Players.map((x) => ({ rank: x.tier, player: x.player })),
+    };
 
     rawCandidates.push({
       mode,
@@ -268,7 +214,12 @@ export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode 
       teams,
       tier_violations: tierViolations,
       pairs: pairsDetail,
-      carry_match: carryMatch,
+      is_exact_rule: isExactRule,
+      bottom2_split: bottom2Split,
+      top1_with_lowest: top1WithLowest,
+      rank_rule_info: rankRuleInfo,
+      carry_match: null,
+      carry_two_match: null,
       team1_players: team1Players,
       team2_players: team2Players,
       has_bindings: hasBindings,
@@ -278,49 +229,20 @@ export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode 
 
   if (!rawCandidates.length) return [];
 
-  const pairZero = rawCandidates.filter((c) => c.tier_violations === 0);
-  const carryCands = rawCandidates.filter((c) => c.carry_match != null);
-  const bestPairDiff = pairZero.length ? Math.min(...pairZero.map((c) => c.diff)) : null;
-  const bestCarryDiff = carryCands.length ? Math.min(...carryCands.map((c) => c.diff)) : null;
-
-  const highTop1Outlier =
-    n >= 4 && (top1Gap >= 200 || (top1Gap >= 150 && top1Gap >= avgOtherGap * 1.8));
-  const carryMuchFairer =
-    n >= 4 && bestCarryDiff != null && (bestPairDiff == null || bestCarryDiff + 40 < bestPairDiff);
-  const outlierMode = carryCands.length > 0 && (highTop1Outlier || carryMuchFairer);
-
   function sortKey(opt) {
-    const diff = opt.diff;
-    const tv = opt.tier_violations;
-    const cm = opt.carry_match;
-    const digits = opt.pattern_compact;
-
-    if (!outlierMode) {
-      return [tv, diff, cm ? 0 : 1, digits];
-    }
-    if (cm) {
-      const structViol = Math.min(tv, cm.rem_violations);
-      const top2Pen = highTop1Outlier && cm.carry_stacked_with_top2 ? 50 : 0;
-      const opp23Pen = cm.opp_has_top23 ? 0 : 12;
-      const corePen = Math.floor(cm.core_diff * 0.08);
-      const effCost = diff + structViol * 20 + top2Pen + opp23Pen + corePen;
-      return [effCost, diff, structViol, cm.core_diff, digits];
-    }
-    return [diff + 120 + tv * 35, diff, tv, 99999, digits];
+    const prio = opt.is_exact_rule ? 0 : opt.bottom2_split ? 1 : 2;
+    return [prio, opt.diff, opt.top1_with_lowest ? 0 : 1, opt.tier_violations, opt.pattern_compact];
   }
 
   rawCandidates.sort((a, b) => cmpTuple(sortKey(a), sortKey(b)));
 
   return rawCandidates.slice(0, Math.max(1, maxOptions)).map((opt, idx) => {
-    const cm = opt.carry_match;
-    if (outlierMode && cm) {
-      opt.strategy = "carry_balance";
+    if (opt.is_exact_rule && n >= 4) {
+      opt.strategy = "rank_rule";
     } else if (opt.tier_violations === 0) {
       opt.strategy = "pairs";
-    } else if (cm && cm.rem_violations === 0) {
-      opt.strategy = "carry_balance";
     } else {
-      opt.strategy = "binding";
+      opt.strategy = "balanced";
     }
     opt.option_index = idx + 1;
     return opt;

@@ -531,7 +531,7 @@ function renderSelectedRoom() {
         : "";
       return `<tr data-pid="${pid}">
         <td class="num">${idx + 1}</td>
-        <td><strong>${escapeHtml(p.alias)}</strong></td>
+        <td class="player-name-cell" data-id-tip="${pid}"><strong>${escapeHtml(p.alias)}</strong></td>
         <td class="num"><input type="checkbox" class="bind-chk bind-ally" data-bind="ally" data-pid="${pid}" ${allySet.has(pid) ? "checked" : ""} /></td>
         <td class="num"><input type="checkbox" class="bind-chk bind-enemy" data-bind="enemy" data-pid="${pid}" ${enemySet.has(pid) ? "checked" : ""} /></td>
         <td class="elo-cell ${isManual ? "elo-manual" : ""}">${ratingDisp}${lowGames ? `<span class="low-games-badge" title="${lowTip}">⚠</span>` : ""}${editBtnHtml}</td>
@@ -640,9 +640,10 @@ function renderSelectedGroupOption() {
   $("btnCopyTeam").disabled = false;
 
   const diffCls = opt.diff <= 60 ? "go-diff-good" : opt.diff <= 150 ? "go-diff-mid" : "go-diff-hi";
+  const rinfo = opt.rank_rule_info;
   const carryBadge =
-    opt.strategy === "carry_balance"
-      ? `<span class="go-carry-badge">${escapeHtml(tr("group_carry_tag", l))}</span>`
+    opt.strategy === "rank_rule" && rinfo
+      ? `<span class="go-carry-badge">[${rinfo.t1_ranks.join("-")} vs ${rinfo.t2_ranks.join("-")}]</span>`
       : "";
 
   let html = `
@@ -660,55 +661,20 @@ function renderSelectedGroupOption() {
     </div>
   `;
 
-  if (opt.strategy === "carry_balance" && opt.carry_match) {
-    const cm = opt.carry_match;
-    const ct = cm.carry_team;
-    const ot = ct === 1 ? 2 : 1;
-    const lblC = l === "vi" ? "Cân" : "Mix";
-    const lblP = l === "vi" ? "Cặp" : "Pair";
-    const cBadge = ct === 1 ? "tier-c1" : "tier-c2";
-    const oBadge = ot === 1 ? "tier-c1" : "tier-c2";
-    const cP = ct === 1 ? "go-p1" : "go-p2";
-    const oP = ot === 1 ? "go-p1" : "go-p2";
-    const cSum = ct === 1 ? "go-t1" : "go-t2";
-    const oSum = ot === 1 ? "go-t1" : "go-t2";
-
-    html += `
-      <div class="go-pair-line">
-        <span class="tier-pill ${cBadge}">${lblC} T${ct}</span>
-        <span class="${cP}">${escapeHtml(shortName(cm.carry.alias, 9))}</span><span class="go-elo">(${cm.carry.rating})</span>
-        <span class="go-op">+</span>
-        <span class="${cP}">${escapeHtml(shortName(cm.weakest.alias, 9))}</span><span class="go-elo">(${cm.weakest.rating})</span>
-        <span class="${cSum}"> = ${cm.carry_sum}</span>
-      </div>
-      <div class="go-pair-line">
-        <span class="tier-pill ${oBadge}">${lblC} T${ot}</span>
-        <span class="${oP}">${escapeHtml(shortName(cm.opp_pair[0].alias, 9))}</span><span class="go-elo">(${cm.opp_pair[0].rating})</span>
-        <span class="go-op">+</span>
-        <span class="${oP}">${escapeHtml(shortName(cm.opp_pair[1].alias, 9))}</span><span class="go-elo">(${cm.opp_pair[1].rating})</span>
-        <span class="${oSum}"> = ${cm.opp_sum}</span>
-      </div>
-    `;
-
-    for (const rp of cm.rem_pairs || []) {
-      const cls = `tier-${Math.min(4, rp.pair_num + 1)}`;
-      if (rp.same_team) {
-        const pCls = rp.team === 1 ? "go-p1" : "go-p2";
-        html += `<div class="go-pair-line"><span class="tier-pill ${cls}">${lblP}${rp.pair_num}·T${rp.team}</span><span class="${pCls}">${escapeHtml(shortName(rp.t1.alias, 9))}</span><span class="go-elo">(${rp.t1.rating})</span><span class="go-op">&amp;</span><span class="${pCls}">${escapeHtml(shortName(rp.t2.alias, 9))}</span><span class="go-elo">(${rp.t2.rating})</span></div>`;
-      } else {
-        html += `<div class="go-pair-line"><span class="tier-pill ${cls}">${lblP}${rp.pair_num}</span><span class="go-p1">${escapeHtml(shortName(rp.t1.alias, 10))}</span><span class="go-elo">(${rp.t1.rating})</span><span class="go-vs-kw">vs</span><span class="go-p2">${escapeHtml(shortName(rp.t2.alias, 10))}</span><span class="go-elo">(${rp.t2.rating})</span></div>`;
-      }
-    }
-  } else {
-    for (const pair of opt.pairs || []) {
-      const cls = `tier-${Math.min(4, pair.tier)}`;
-      if (pair.same_team) {
-        const pCls = pair.team === 1 ? "go-p1" : "go-p2";
-        html += `<div class="go-pair-line"><span class="tier-pill ${cls}">Top${pair.tier}·T${pair.team}</span><span class="${pCls}">${escapeHtml(shortName(pair.t1.alias, 9))}</span><span class="go-elo">(${pair.t1.rating})</span><span class="go-op">&amp;</span><span class="${pCls}">${escapeHtml(shortName(pair.t2.alias, 9))}</span><span class="go-elo">(${pair.t2.rating})</span></div>`;
-      } else {
-        html += `<div class="go-pair-line"><span class="tier-pill ${cls}">Top${pair.tier}</span><span class="go-p1">${escapeHtml(shortName(pair.t1.alias, 10))}</span><span class="go-elo">(${pair.t1.rating})</span><span class="go-vs-kw">vs</span><span class="go-p2">${escapeHtml(shortName(pair.t2.alias, 10))}</span><span class="go-elo">(${pair.t2.rating})</span></div>`;
-      }
-    }
+  const t1List = opt.team1_players || [];
+  const t2List = opt.team2_players || [];
+  const rowsCnt = Math.max(t1List.length, t2List.length);
+  for (let i = 0; i < rowsCnt; i++) {
+    const a = t1List[i];
+    const b = t2List[i];
+    const cls = `tier-${Math.min(4, i + 1)}`;
+    const leftHtml = a
+      ? `<span class="tier-pill ${cls}">#${a.tier}</span><span class="go-p1">${escapeHtml(shortName(a.player.alias, 10))}</span><span class="go-elo">(${a.player.rating})</span>`
+      : "";
+    const rightHtml = b
+      ? `<span class="go-vs-kw">vs</span><span class="tier-pill tier-c2">#${b.tier}</span><span class="go-p2">${escapeHtml(shortName(b.player.alias, 10))}</span><span class="go-elo">(${b.player.rating})</span>`
+      : "";
+    html += `<div class="go-pair-line">${leftHtml}${rightHtml}</div>`;
   }
 
   out.innerHTML = html;
@@ -721,19 +687,16 @@ function renderDetailModal() {
   const opt = opts[state.selectedGroupOpt];
   $("detailTitle").textContent = tr("detail_title", l);
 
+  const rinfo = opt.rank_rule_info;
   const strategyLbl =
-    opt.strategy === "carry_balance"
-      ? tr("group_carry_ok", l)
+    opt.strategy === "rank_rule" && rinfo
+      ? `${rinfo.t1_ranks.map((x) => `#${x}`).join("+")} vs ${rinfo.t2_ranks.map((x) => `#${x}`).join("+")}`
       : opt.tier_violations === 0
       ? tr("group_tier_ok", l)
       : tr("group_tier_relaxed", l);
 
   const weaker = opt.team1_sum < opt.team2_sum ? 1 : opt.team2_sum < opt.team1_sum ? 2 : 0;
-  const cm = opt.carry_match;
-  const carryLine =
-    opt.strategy === "carry_balance" && cm
-      ? `<div class="detail-carry-line">${escapeHtml(cm.carry.alias)}(${cm.carry.rating}) + ${escapeHtml(cm.weakest.alias)}(${cm.weakest.rating}) [${cm.carry_sum}] &nbsp;vs&nbsp; ${escapeHtml(cm.opp_pair[0].alias)}(${cm.opp_pair[0].rating}) + ${escapeHtml(cm.opp_pair[1].alias)}(${cm.opp_pair[1].rating}) [${cm.opp_sum}]</div>`
-      : "";
+  const carryLine = "";
 
   const renderCard = (title, sum, members, isWeaker, colorCls) => `
     <div class="detail-team-card">
@@ -751,10 +714,11 @@ function renderDetailModal() {
               opt.mode === "skill" && eff && eff !== Number(player.rating)
                 ? `ELO: ${player.rating} → ${eff}`
                 : `ELO: ${player.rating}${player._manual_elo ? "*" : ""}`;
+            const badgeCls = tier === 1 ? "tier-1" : tier <= 4 ? "tier-2" : tier <= 6 ? "tier-3" : "tier-4";
             return `
         <div class="detail-player-row">
           <div>
-            <span class="tier-pill tier-${Math.min(4, tier)}">Top ${tier}</span>
+            <span class="tier-pill ${badgeCls}">#${tier}</span>
             <strong>${escapeHtml(player.alias)}</strong>${low ? `<span class="low-games-badge" title="${escapeHtml(tr("low_games_warn", l))}">⚠</span>` : ""}
           </div>
           <span class="go-elo">${eloTxt}</span>
@@ -991,7 +955,7 @@ function renderLeaderboard() {
       const wrVal = Math.round(Number(r.winrate || 0) * 10) / 10;
       return `<tr class="${topCls}" data-lb-pid="${r.profile_id}">
         <td class="num">#${r.rank || "-"}</td>
-        <td><strong>${escapeHtml(r.alias)}</strong></td>
+        <td class="player-name-cell" data-id-tip="${r.profile_id}"><strong>${escapeHtml(r.alias)}</strong></td>
         <td class="elo-cell">${r.rating || "-"}</td>
         <td class="num">${r.highestrating || "-"}</td>
         <td class="num">${r.wins}</td>
@@ -1569,6 +1533,39 @@ function init() {
     const localMsg = chatClient.sendMessage(name, state.chatColor, text);
     if (localMsg) appendChatMessage(localMsg);
   };
+
+  // Crisp floating hover tooltip ("ID: 18335811") over player names in Roster & Leaderboard
+  const idTip = $("idTooltip");
+  const showIdTip = (cell, ev) => {
+    const pid = Number(cell?.dataset?.idTip || 0);
+    if (!pid || !idTip) return;
+    idTip.textContent = `ID: ${pid}`;
+    idTip.classList.remove("hidden");
+    const rect = cell.getBoundingClientRect();
+    const x = Math.min(window.innerWidth - idTip.offsetWidth - 10, Math.max(8, (ev?.clientX ?? rect.left) + 12));
+    const y = Math.min(window.innerHeight - idTip.offsetHeight - 10, rect.bottom + 4);
+    idTip.style.left = `${x}px`;
+    idTip.style.top = `${y}px`;
+  };
+  const hideIdTip = () => {
+    if (idTip) idTip.classList.add("hidden");
+  };
+  for (const tbodyId of ["playerBody", "lbBody"]) {
+    const tb = $(tbodyId);
+    tb.addEventListener("pointerover", (e) => {
+      const cell = e.target.closest("td[data-id-tip]");
+      if (cell) showIdTip(cell, e);
+    });
+    tb.addEventListener("pointermove", (e) => {
+      const cell = e.target.closest("td[data-id-tip]");
+      if (cell) showIdTip(cell, e);
+      else hideIdTip();
+    });
+    tb.addEventListener("pointerout", (e) => {
+      if (!e.relatedTarget || !e.relatedTarget.closest?.("td[data-id-tip]")) hideIdTip();
+    });
+  }
+  window.addEventListener("scroll", hideIdTip, true);
 
   // Initial data loads
   fetchLobbies();
