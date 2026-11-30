@@ -1,11 +1,13 @@
-import { DRIVE_FOLDER_ID, DRIVE_FOLDER_URL, jsonResponse } from "./_shared.js";
+import { jsonResponse } from "./_shared.js";
 
-const DRIVE_LIST_URL = `https://drive.google.com/embeddedfolderview?id=${DRIVE_FOLDER_ID}#list`;
-const ENTRY_RE = /id="entry-([a-zA-Z0-9_-]+)".*?flip-entry-title">([^<]+)</gs;
+const GITHUB_REPO = "hungcuongkt/aoede-web";
+const RELEASES_URL = `https://github.com/${GITHUB_REPO}/releases`;
+const MOD_RELEASE_URL = `https://github.com/${GITHUB_REPO}/releases/tag/mod-pack`;
+const GITHUB_API_RELEASES = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=20`;
 const VER_RE = /(?:^|[^0-9])v?(\d+\.\d+(?:\.\d+)*)(?:[^0-9]|$)/i;
 
-function parseVer(name) {
-  const m = String(name || "").match(VER_RE);
+function parseVer(text) {
+  const m = String(text || "").match(VER_RE);
   return m ? m[1].split(".").map(Number) : null;
 }
 
@@ -20,44 +22,64 @@ function cmpVer(a, b) {
 
 export async function onRequestGet() {
   try {
-    const res = await fetch(DRIVE_LIST_URL, {
+    const res = await fetch(GITHUB_API_RELEASES, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        "User-Agent": "AoEDE-Web-App/1.7.9",
+        Accept: "application/vnd.github+json",
       },
     });
-    if (!res.ok) throw new Error(`Drive HTTP ${res.status}`);
-    const html = await res.text();
+    if (!res.ok) throw new Error(`GitHub HTTP ${res.status}`);
+    const releases = await res.json();
 
     const list = [];
-    let m;
-    while ((m = ENTRY_RE.exec(html)) !== null) {
-      const fid = m[1];
-      const name = m[2].replace(/&amp;/g, "&").trim();
-      if (!name.toLowerCase().endsWith(".exe")) continue;
-      const vt = parseVer(name);
-      if (vt) list.push({ vt, fid, name });
+    if (Array.isArray(releases)) {
+      for (const rel of releases) {
+        if (!rel || rel.draft || rel.prerelease) continue;
+        const assets = Array.isArray(rel.assets) ? rel.assets : [];
+        for (const asset of assets) {
+          const name = String(asset.name || "").trim();
+          const dlUrl = String(asset.browser_download_url || "").trim();
+          if (!name.toLowerCase().endsWith(".exe") || !dlUrl) continue;
+          const vt = parseVer(name) || parseVer(rel.tag_name);
+          if (!vt) continue;
+          list.push({
+            vt,
+            name,
+            dlUrl,
+            relUrl: String(rel.html_url || RELEASES_URL),
+            changelog: String(rel.body || "").trim(),
+          });
+        }
+      }
     }
+
     list.sort((a, b) => cmpVer(b.vt, a.vt));
     const top = list[0] || null;
 
     return jsonResponse(
       {
-        folder_url: DRIVE_FOLDER_URL,
+        releases_url: RELEASES_URL,
+        release_url: top ? top.relUrl : RELEASES_URL,
+        folder_url: top ? top.relUrl : RELEASES_URL,
         latest_version: top ? top.vt.join(".") : null,
         filename: top ? top.name : null,
-        download_url: top
-          ? `https://drive.usercontent.google.com/download?id=${top.fid}&export=download&confirm=t`
-          : DRIVE_FOLDER_URL,
+        download_url: top ? top.dlUrl : RELEASES_URL,
+        changelog: top ? top.changelog : "",
+        mod_url: MOD_RELEASE_URL,
       },
-      { cacheSec: 300 }
+      { cacheSec: 180 }
     );
   } catch {
     return jsonResponse(
       {
-        folder_url: DRIVE_FOLDER_URL,
+        releases_url: RELEASES_URL,
+        release_url: RELEASES_URL,
+        folder_url: RELEASES_URL,
         latest_version: null,
         filename: null,
-        download_url: DRIVE_FOLDER_URL,
+        download_url: RELEASES_URL,
+        changelog: "",
+        mod_url: MOD_RELEASE_URL,
       },
       { cacheSec: 60 }
     );
