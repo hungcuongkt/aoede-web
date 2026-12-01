@@ -683,11 +683,13 @@ function renderSelectedGroupOption() {
     const a = t1List[i];
     const b = t2List[i];
     const cls = `tier-${Math.min(4, i + 1)}`;
+    const aSlot = a?.slot || a?.player?.seat;
+    const bSlot = b?.slot || b?.player?.seat;
     const leftHtml = a
-      ? `<span class="tier-pill ${cls}">#${a.tier}</span><span class="go-p1">${escapeHtml(shortName(a.player.alias, 10))}</span><span class="go-elo">(${a.player.rating})</span>`
+      ? `<span class="tier-pill ${cls}">#${a.tier}</span>${aSlot ? `<span class="slot-pill">S${aSlot}</span>` : ""}<span class="go-p1">${escapeHtml(shortName(a.player.alias, 9))}</span><span class="go-elo">(${a.player.rating})</span>`
       : "";
     const rightHtml = b
-      ? `<span class="go-vs-kw">vs</span><span class="tier-pill tier-c2">#${b.tier}</span><span class="go-p2">${escapeHtml(shortName(b.player.alias, 10))}</span><span class="go-elo">(${b.player.rating})</span>`
+      ? `<span class="go-vs-kw">vs</span><span class="tier-pill tier-c2">#${b.tier}</span>${bSlot ? `<span class="slot-pill">S${bSlot}</span>` : ""}<span class="go-p2">${escapeHtml(shortName(b.player.alias, 9))}</span><span class="go-elo">(${b.player.rating})</span>`
       : "";
     html += `<div class="go-pair-line">${leftHtml}${rightHtml}</div>`;
   }
@@ -722,7 +724,7 @@ function renderDetailModal() {
       <div style="font-size:12.5px;color:var(--fg-muted);font-weight:700;margin-bottom:6px">${escapeHtml(tr("group_total_elo", l, { elo: sum }))}</div>
       ${members
         .map(
-          ({ tier, player, eff }) => {
+          ({ tier, slot, player, eff }) => {
             const g = (player.wins || 0) + (player.losses || 0);
             const low = !player._manual_elo && g > 0 && g < 10;
             const eloTxt =
@@ -730,10 +732,11 @@ function renderDetailModal() {
                 ? `ELO: ${player.rating} → ${eff}`
                 : `ELO: ${player.rating}${player._manual_elo ? "*" : ""}`;
             const badgeCls = tier === 1 ? "tier-1" : tier <= 4 ? "tier-2" : tier <= 6 ? "tier-3" : "tier-4";
+            const slotNum = slot || player.seat;
             return `
         <div class="detail-player-row">
           <div>
-            <span class="tier-pill ${badgeCls}">#${tier}</span>
+            <span class="tier-pill ${badgeCls}">#${tier}</span>${slotNum ? `<span class="slot-pill">Slot ${slotNum}</span>` : ""}
             <strong>${escapeHtml(player.alias)}</strong>${low ? `<span class="low-games-badge" title="${escapeHtml(tr("low_games_warn", l))}">⚠</span>` : ""}
           </div>
           <span class="go-elo">${eloTxt}</span>
@@ -748,7 +751,7 @@ function renderDetailModal() {
   $("detailContent").innerHTML = `
     <div class="detail-codes">
       <div class="detail-code-row">
-        <span class="detail-code-pill">${escapeHtml(opt.pattern_compact)}</span>
+        <span class="detail-code-pill">${escapeHtml(opt.pattern)}</span>
         <button class="aoe-btn aoe-btn-sm" id="btnDetCopy1" type="button">${escapeHtml(tr("btn_copy", l))}</button>
       </div>
       <div class="detail-code-row">
@@ -781,7 +784,7 @@ function renderDetailModal() {
       ${renderCard(tr("group_team_b", l), opt.team2_sum, opt.team2_players, weaker === 2, "go-t2")}
     </div>
     <div class="detail-footer">
-      <button class="aoe-btn detail-copy-main" id="btnDetCopyMain" type="button">${escapeHtml(tr("btn_copy", l))} — ${escapeHtml(opt.pattern_compact)}</button>
+      <button class="aoe-btn detail-copy-main" id="btnDetCopyMain" type="button">${escapeHtml(tr("btn_copy", l))} — ${escapeHtml(opt.pattern)}</button>
       <div class="f2-callout" style="width:100%">${escapeHtml(tr("group_web_hint", l))}</div>
     </div>
   `;

@@ -1009,6 +1009,19 @@ html, body {
 .tier-c1 { background: #123045; color: #7dd3fc; }
 .tier-c2 { background: #451926; color: #fda4af; }
 
+.slot-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 0 5px;
+  border-radius: 3px;
+  margin-right: 5px;
+  background: #1e293b;
+  color: #7dd3fc;
+  border: 1px solid #334155;
+}
+
 .go-p1 { color: #bae6fd; }
 .go-p2 { color: #fecdd3; }
 .go-elo { color: #fde047; font-family: var(--font-mono); }

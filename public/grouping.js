@@ -78,8 +78,15 @@ export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode 
   const n = players.length;
   if (n < 2 || n % 2 !== 0) return [];
 
+  // Always preserve exact top-to-bottom in-game lobby slot order (Slot 1..8)
+  const orderedPlayers = players
+    .map((p, idx) => ({ p, idx, seat: Number(p?.seat) || idx + 1 }))
+    .sort((a, b) => a.seat - b.seat || a.idx - b.idx)
+    .map((x) => x.p);
+  const slotNums = orderedPlayers.map((p, i) => Number(p?.seat) || i + 1);
+
   const ratings = [];
-  for (const p of players) {
+  for (const p of orderedPlayers) {
     const r = effectiveRating(p, mode);
     if (r <= 0) return [];
     ratings.push(r);
@@ -87,7 +94,7 @@ export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode 
 
   const half = n / 2;
   const indexOf = new Map();
-  players.forEach((p, idx) => {
+  orderedPlayers.forEach((p, idx) => {
     if (p.profile_id) indexOf.set(Number(p.profile_id), idx);
   });
 
@@ -154,16 +161,16 @@ export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode 
     const diff = Math.abs(s1 - s2);
     const digits = teams.join("");
     const pattern = n >= 6 ? digits.match(/.{1,4}/g).join(" ") : digits;
-    const t1Seats = teams.map((t, i) => (t === 1 ? String(i + 1) : "")).join("");
-    const t2Seats = teams.map((t, i) => (t === 2 ? String(i + 1) : "")).join("");
+    const t1Seats = teams.map((t, i) => (t === 1 ? String(slotNums[i]) : "")).join("");
+    const t2Seats = teams.map((t, i) => (t === 2 ? String(slotNums[i]) : "")).join("");
     const vsText = `${t1Seats} vs ${t2Seats}`;
 
     const pairsDetail = tierPairs.map(([ia, ib], idx) => {
       const in1A = team1Set.has(ia);
       const in1B = team1Set.has(ib);
       if (in1A !== in1B) {
-        const pt1 = in1A ? players[ia] : players[ib];
-        const pt2 = in1A ? players[ib] : players[ia];
+        const pt1 = in1A ? orderedPlayers[ia] : orderedPlayers[ib];
+        const pt2 = in1A ? orderedPlayers[ib] : orderedPlayers[ia];
         return {
           tier: idx + 1,
           t1: pt1,
@@ -174,8 +181,8 @@ export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode 
       }
       return {
         tier: idx + 1,
-        t1: players[ia],
-        t2: players[ib],
+        t1: orderedPlayers[ia],
+        t2: orderedPlayers[ib],
         same_team: true,
         team: in1A ? 1 : 2,
         pair_diff: Math.abs(ratings[ia] - ratings[ib]),
@@ -186,13 +193,13 @@ export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode 
     const bottom2Split = n >= 4 && team1Set.has(low1Idx) !== team1Set.has(low2Idx);
     const top1WithLowest = team1Set.has(low1Idx);
 
-    const team1Players = players
-      .map((p, i) => ({ tier: rankOf.get(i), player: p, eff: ratings[i], t: teams[i] }))
+    const team1Players = orderedPlayers
+      .map((p, i) => ({ tier: rankOf.get(i), slot: slotNums[i], player: p, eff: ratings[i], t: teams[i] }))
       .filter((x) => x.t === 1)
       .sort((a, b) => a.tier - b.tier);
 
-    const team2Players = players
-      .map((p, i) => ({ tier: rankOf.get(i), player: p, eff: ratings[i], t: teams[i] }))
+    const team2Players = orderedPlayers
+      .map((p, i) => ({ tier: rankOf.get(i), slot: slotNums[i], player: p, eff: ratings[i], t: teams[i] }))
       .filter((x) => x.t === 2)
       .sort((a, b) => a.tier - b.tier);
 
@@ -200,8 +207,8 @@ export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode 
       is_exact: isExactRule,
       t1_ranks: team1Players.map((x) => x.tier),
       t2_ranks: team2Players.map((x) => x.tier),
-      t1_members: team1Players.map((x) => ({ rank: x.tier, player: x.player })),
-      t2_members: team2Players.map((x) => ({ rank: x.tier, player: x.player })),
+      t1_members: team1Players.map((x) => ({ rank: x.tier, slot: x.slot, player: x.player })),
+      t2_members: team2Players.map((x) => ({ rank: x.tier, slot: x.slot, player: x.player })),
     };
 
     rawCandidates.push({
