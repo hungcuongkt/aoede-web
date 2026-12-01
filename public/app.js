@@ -641,10 +641,25 @@ function renderSelectedGroupOption() {
 
   const diffCls = opt.diff <= 60 ? "go-diff-good" : opt.diff <= 150 ? "go-diff-mid" : "go-diff-hi";
   const rinfo = opt.rank_rule_info;
-  const carryBadge =
-    opt.strategy === "rank_rule" && rinfo
-      ? `<span class="go-carry-badge">[${rinfo.t1_ranks.join("-")} vs ${rinfo.t2_ranks.join("-")}]</span>`
-      : "";
+  let carryBadge = "";
+  if (opt.strategy === "rank_rule" && rinfo) {
+    carryBadge = `<span class="go-carry-badge">[${rinfo.t1_ranks.join("-")} vs ${rinfo.t2_ranks.join("-")}]</span>`;
+  } else if (opt.strategy === "pairs") {
+    const nPl = (opt.teams || []).length;
+    const pTxt =
+      nPl === 8
+        ? l === "vi"
+          ? "[Cặp 1v2·3v4·5v6·7v8]"
+          : "[Pairs 1v2·3v4·5v6·7v8]"
+        : nPl === 6
+        ? l === "vi"
+          ? "[Cặp 1v2·3v4·5v6]"
+          : "[Pairs 1v2·3v4·5v6]"
+        : l === "vi"
+        ? "[Chia Cặp]"
+        : "[Pairs]";
+    carryBadge = `<span class="tier-pill tier-c1">${pTxt}</span>`;
+  }
 
   let html = `
     <div class="go-code-line">

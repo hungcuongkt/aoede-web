@@ -105,6 +105,8 @@ export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode 
   sortedIdx.forEach((idx, pos) => rankOf.set(idx, pos + 1)); // 1-based rank (#1..#n)
 
   const top1Idx = sortedIdx[0];
+  const top1Gap = ratings[sortedIdx[0]] - ratings[sortedIdx[1]];
+  const superCarryMode = n >= 4 && top1Gap > 350;
   const low2Idx = n >= 4 ? sortedIdx[n - 2] : -1;
   const low1Idx = sortedIdx[n - 1];
 
@@ -214,6 +216,8 @@ export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode 
       teams,
       tier_violations: tierViolations,
       pairs: pairsDetail,
+      top1_gap: top1Gap,
+      super_carry_mode: superCarryMode,
       is_exact_rule: isExactRule,
       bottom2_split: bottom2Split,
       top1_with_lowest: top1WithLowest,
@@ -230,14 +234,18 @@ export function solveGroupsOptions(players, bindings = [], maxOptions = 3, mode 
   if (!rawCandidates.length) return [];
 
   function sortKey(opt) {
-    const prio = opt.is_exact_rule ? 0 : opt.bottom2_split ? 1 : 2;
-    return [prio, opt.diff, opt.top1_with_lowest ? 0 : 1, opt.tier_violations, opt.pattern_compact];
+    if (superCarryMode) {
+      const prio = opt.is_exact_rule ? 0 : opt.bottom2_split ? 1 : 2;
+      return [prio, opt.diff, opt.top1_with_lowest ? 0 : 1, opt.tier_violations, opt.pattern_compact];
+    }
+    // Top 1 - Top 2 <= 350 ELO: pair-by-pair (#1 vs #2, #3 vs #4, #5 vs #6, #7 vs #8)
+    return [opt.tier_violations, opt.diff, opt.pattern_compact];
   }
 
   rawCandidates.sort((a, b) => cmpTuple(sortKey(a), sortKey(b)));
 
   return rawCandidates.slice(0, Math.max(1, maxOptions)).map((opt, idx) => {
-    if (opt.is_exact_rule && n >= 4) {
+    if (superCarryMode && opt.is_exact_rule && n >= 4) {
       opt.strategy = "rank_rule";
     } else if (opt.tier_violations === 0) {
       opt.strategy = "pairs";
