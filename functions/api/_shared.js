@@ -417,10 +417,13 @@ export async function buildLobbies(payload, title) {
         const rawName = String(av.name || "");
         const alias = String(av.alias || "").trim() || `#${pid}`;
         const station = Number(s.stationID);
-        const seat = Number.isFinite(station) && station > 0 ? station : idx + 1;
+        // Use exact 1-based slotinfo array index as the true in-game lobby slot (1..8).
+        // stationID is only a monotonic join counter and scrambles slots when players leave/rejoin.
+        const seat = idx + 1;
 
         players.push({
           seat,
+          station_id: Number.isFinite(station) ? station : -1,
           profile_id: pid,
           alias,
           raw_name: rawName,
